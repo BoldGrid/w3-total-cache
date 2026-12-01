@@ -85,7 +85,7 @@ class Cdnfsd_CloudFront_Popup {
 
 		try {
 			$api           = $this->_api( $access_key, $secret_key );
-			$distributions = $api->listDistributions();
+			$distributions = CdnEngine_CloudFront_Distributions::list_all( $api );
 		} catch ( \Aws\Exception\AwsException $ex ) {
 			$this->render_intro(
 				array(
@@ -106,17 +106,15 @@ class Cdnfsd_CloudFront_Popup {
 
 		$items = array();
 
-		if ( isset( $distributions['DistributionList']['Items'] ) ) {
-			foreach ( $distributions['DistributionList']['Items'] as $w3tc_i ) {
-				if ( empty( $w3tc_i['Comment'] ) ) {
-					$w3tc_i['Comment'] = $w3tc_i['DomainName'];
-				}
-				if ( isset( $w3tc_i['Origins']['Items'][0]['DomainName'] ) ) {
-					$w3tc_i['Origin_DomainName'] = $w3tc_i['Origins']['Items'][0]['DomainName'];
-				}
-
-				$items[] = $w3tc_i;
+		foreach ( $distributions as $w3tc_i ) {
+			if ( empty( $w3tc_i['Comment'] ) ) {
+				$w3tc_i['Comment'] = $w3tc_i['DomainName'];
 			}
+			if ( isset( $w3tc_i['Origins']['Items'][0]['DomainName'] ) ) {
+				$w3tc_i['Origin_DomainName'] = $w3tc_i['Origins']['Items'][0]['DomainName'];
+			}
+
+			$items[] = $w3tc_i;
 		}
 
 		$details = array(

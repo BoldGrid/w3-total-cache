@@ -174,17 +174,10 @@ class CdnEngine_Mirror_CloudFront extends CdnEngine_Mirror {
 	public function test( &$error ) {
 		$this->_init();
 
-		/**
-		 * Search active CF distribution
-		 */
-		$dists = $this->api->listDistributions();
+		// Search all CloudFront distributions, following pagination.
+		$dists = CdnEngine_CloudFront_Distributions::list_all( $this->api );
 
-		if ( ! isset( $dists['DistributionList']['Items'] ) ) {
-			$error = 'Unable to list distributions.';
-			return false;
-		}
-
-		if ( ! count( $dists['DistributionList']['Items'] ) ) {
+		if ( ! count( $dists ) ) {
 			$error = 'No distributions found.';
 
 			return false;
@@ -371,7 +364,7 @@ class CdnEngine_Mirror_CloudFront extends CdnEngine_Mirror {
 	/**
 	 * Retrieves the CloudFront distribution for the origin.
 	 *
-	 * @param array|null $dists Optional array of distributions to search through. If null, all distributions are fetched.
+	 * @param array|null $dists Optional list of distribution summaries to search through. If null, all distributions are fetched.
 	 *
 	 * @return array The distribution information for the origin.
 	 *
@@ -379,18 +372,17 @@ class CdnEngine_Mirror_CloudFront extends CdnEngine_Mirror {
 	 */
 	private function _get_distribution( $dists = null ) {
 		if ( is_null( $dists ) ) {
-			$dists = $this->api->listDistributions();
+			$dists = CdnEngine_CloudFront_Distributions::list_all( $this->api );
 		}
 
-		if ( ! isset( $dists['DistributionList']['Items'] ) || ! count( $dists['DistributionList']['Items'] ) ) {
+		if ( empty( $dists ) ) {
 			throw new \Exception( \esc_html__( 'No distributions found.', 'w3-total-cache' ) );
 		}
 
 		$dist   = false;
 		$origin = $this->_get_origin();
 
-		$items = $dists['DistributionList']['Items'];
-		foreach ( $items as $dist ) {
+		foreach ( $dists as $dist ) {
 			if ( isset( $dist['Origins']['Items'] ) ) {
 				foreach ( $dist['Origins']['Items'] as $w3tc_o ) {
 					if ( isset( $w3tc_o['DomainName'] ) && $w3tc_o['DomainName'] === $origin ) {
