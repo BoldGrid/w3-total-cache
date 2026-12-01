@@ -141,6 +141,118 @@ class W3tc_Cache_File_Sitemap_Flush_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Home URL paths that the page cache key normalizes to the stored directory.
+	 *
+	 * @since X.X.X
+	 *
+	 * @return array
+	 */
+	public function normalized_home_path_provider() {
+		$engines = array( Cache_File_Generic::class, Cache_File::class );
+		$cases   = array(
+			'mixed case'                 => array( '/Blog', 'blog' ),
+			'percent-encoded'            => array( '/%E6%97%A5', '%e6%97%a5' ),
+			'repeated slashes'           => array( '//blog//sub///', 'blog/sub' ),
+			'mixed case, nested, slashes' => array( '/Sites//Blog/', 'sites/blog' ),
+		);
+		$data    = array();
+
+		foreach ( $cases as $name => $case ) {
+			foreach ( $engines as $engine ) {
+				$data[ $name . ', ' . $engine ] = array( $engine, $case[0], $case[1] );
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * A home path is purged where the lowercased page key stores it.
+	 *
+	 * @dataProvider normalized_home_path_provider
+	 *
+	 * @since X.X.X
+	 *
+	 * @param string $engine   Cache engine class.
+	 * @param string $home     Home URL path.
+	 * @param string $key_path Directory path under the host the page cache uses.
+	 *
+	 * @return void
+	 */
+	public function test_sitemap_under_normalized_home_path_is_purged( $engine, $home, $key_path ) {
+		$this->assertFalse( Util_Environment::is_wpmu(), 'control: this install is a single site' );
+		$this->home_url = 'https://' . Util_Environment::host() . $home;
+
+		$nested = $this->make_entry( $key_path . '/post-sitemap.xml' );
+		$keep   = $this->make_entry( $key_path . '/hello-world' );
+
+		$this->flush_sitemaps( $engine );
+
+		$this->assertFalse( is_dir( $nested ), 'the sitemap under the stored key path is purged' );
+		$this->assertTrue( is_dir( $keep ), 'a non-sitemap entry is kept' );
+	}
+
+	/**
+	 * Home URL paths the page cache refuses to store.
+	 *
+	 * @since X.X.X
+	 *
+	 * @return array
+	 */
+	public function unsafe_home_path_provider() {
+		$engines = array( Cache_File_Generic::class, Cache_File::class );
+		$cases   = array(
+			'parent segment'        => '/../other.example',
+			'nested parent segment' => '/blog/../../other.example',
+			'backslash'             => '/..\\other.example',
+			'backslash only'        => '/blog\\x',
+			'NUL byte and parent'   => "/blog\0/../other.example",
+			'trailing parent'       => '/blog/..',
+		);
+		$data    = array();
+
+		foreach ( $cases as $name => $home ) {
+			foreach ( $engines as $engine ) {
+				$data[ $name . ', ' . $engine ] = array( $engine, $home );
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * An unsafe home path never widens the purge to another host directory.
+	 *
+	 * @dataProvider unsafe_home_path_provider
+	 *
+	 * @since X.X.X
+	 *
+	 * @param string $engine Cache engine class.
+	 * @param string $home   Home URL path.
+	 *
+	 * @return void
+	 */
+	public function test_unsafe_home_path_does_not_purge_another_host( $engine, $home ) {
+		$this->assertFalse( Util_Environment::is_wpmu(), 'control: this install is a single site' );
+		$this->home_url = 'https://' . Util_Environment::host() . $home;
+
+		$other_dir = W3TC_CACHE_PAGE_ENHANCED_DIR . DIRECTORY_SEPARATOR . 'other.example';
+		$this->remove_tree( $other_dir );
+		wp_mkdir_p( $other_dir . DIRECTORY_SEPARATOR . 'post-sitemap.xml' );
+		file_put_contents( $other_dir . DIRECTORY_SEPARATOR . 'post-sitemap.xml' . DIRECTORY_SEPARATOR . '_index.html', 'cached' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+
+		$root = $this->make_entry( 'sitemap_index.xml' );
+
+		$this->flush_sitemaps( $engine );
+
+		$survived = is_dir( $other_dir . DIRECTORY_SEPARATOR . 'post-sitemap.xml' );
+		$this->remove_tree( $other_dir );
+
+		$this->assertTrue( $survived, 'a sitemap of another host is not purged' );
+		$this->assertFalse( is_dir( $root ), 'the host root is still purged' );
+	}
+
+	/**
 	 * A home URL without a path keeps purging the host root only.
 	 *
 	 * @dataProvider engine_provider
@@ -240,6 +352,16 @@ class W3tc_Cache_File_Sitemap_Flush_Test extends WP_UnitTestCase {
 			'subdirectory multisite, root site'   => array( 'example.org', 'https://example.org/', true, array( '/example.org' ) ),
 			'subdirectory multisite, home host'   => array( 'example.org', 'https://www.example.org/site2/', true, array( '/www.example.org/site2' ) ),
 			'subdomain multisite, subdomain site' => array( 'one.example.org', 'https://one.example.org', false, array( '/one.example.org' ) ),
+			'single site, mixed case path'        => array( 'example.org', 'https://example.org/Blog', false, array( '/example.org', '/example.org/blog' ) ),
+			'single site, percent-encoded path'   => array( 'example.org', 'https://example.org/%E6%97%A5', false, array( '/example.org', '/example.org/%e6%97%a5' ) ),
+			'single site, repeated slashes'       => array( 'example.org', 'https://example.org//a///b//', false, array( '/example.org', '/example.org/a/b' ) ),
+			'single site, parent segment'         => array( 'example.org', 'https://example.org/../other.example', false, array( '/example.org' ) ),
+			'single site, trailing parent'        => array( 'example.org', 'https://example.org/blog/../..', false, array( '/example.org' ) ),
+			'single site, backslash'              => array( 'example.org', 'https://example.org/a\\b', false, array( '/example.org' ) ),
+			'single site, not a URL'              => array( 'example.org', 'http:///', false, array( '/example.org' ) ),
+			'subdirectory multisite, mixed case'  => array( 'example.org', 'https://Example.org/Site2/', true, array( '/example.org/site2' ) ),
+			'subdirectory multisite, parent path' => array( 'example.org', 'https://example.org/../other.example', true, array() ),
+			'subdirectory multisite, backslash'   => array( 'example.org', 'https://example.org/a\\b', true, array() ),
 		);
 	}
 

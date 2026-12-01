@@ -691,18 +691,30 @@ class Cache_File extends Cache_Base {
 
 		if ( is_array( $parsed ) ) {
 			if ( $subdirectory_multisite && ! empty( $parsed['host'] ) ) {
-				$host = $parsed['host'];
+				$host = strtolower( $parsed['host'] );
 			}
 
 			if ( isset( $parsed['path'] ) ) {
-				$path = trim( $parsed['path'], '/' );
+				// Normalize like the page cache key: lowercase, repeated slashes collapsed, not decoded.
+				$path = trim( preg_replace( '~/+~', '/', strtolower( $parsed['path'] ) ), '/' );
 			}
+		}
+
+		// The page cache refuses keys with these, so no cached page lives there. Never scan outside the host directory.
+		$unsafe_path = false !== strpos( $path, '..' ) || false !== strpos( $path, '\\' ) || false !== strpos( $path, "\0" );
+
+		if ( $subdirectory_multisite && ( false !== strpos( $host, '..' ) || false !== strpos( $host, '\\' ) || false !== strpos( $host, '/' ) || false !== strpos( $host, "\0" ) ) ) {
+			return array();
 		}
 
 		$host_dir = $cache_root . DIRECTORY_SEPARATOR . $host;
 
 		if ( '' === $path ) {
 			return array( $host_dir );
+		}
+
+		if ( $unsafe_path ) {
+			return $subdirectory_multisite ? array() : array( $host_dir );
 		}
 
 		if ( $subdirectory_multisite ) {
