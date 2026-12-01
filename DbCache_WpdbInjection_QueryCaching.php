@@ -325,6 +325,8 @@ class DbCache_WpdbInjection_QueryCaching extends DbCache_WpdbInjection {
 	 * @return bool True on success, false on failure.
 	 */
 	public function insert( $table, $w3tc_data, $format = null ) {
+		$w3tc_group = $this->_get_group( $table );
+		$this->_flush_cache_for_sql_group( $w3tc_group, array( 'wpdb_insert' => $table ) );
 		return $this->next_injection->insert( $table, $w3tc_data, $format );
 	}
 
