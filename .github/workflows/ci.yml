@@ -100,6 +100,9 @@ jobs:
       - name: CDN srcset placeholders
         run: WP_CORE_DIR=/tmp/wordpress php tests/test-cdn-srcset-placeholders.php
 
+      - name: Object cache drop-in fallback
+        run: WP_CORE_DIR=/tmp/wordpress php tests/test-object-cache-dropin-fallback.php
+
       - name: PHPUnit (single site)
         run: |
           if [ "${{ matrix.php }}" = "7.4" ]; then

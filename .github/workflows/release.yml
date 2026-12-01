@@ -52,6 +52,7 @@ jobs:
       - run: php tests/test-pgcache-rest-session-gates.php
       - run: php tests/test-maxcache-core.php
       - run: WP_CORE_DIR=/tmp/wordpress php tests/test-cdn-srcset-placeholders.php
+      - run: WP_CORE_DIR=/tmp/wordpress php tests/test-object-cache-dropin-fallback.php
       - run: vendor/bin/phpunit
       - run: WP_MULTISITE=1 vendor/bin/phpunit --group multisite --no-coverage
 
