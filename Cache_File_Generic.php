@@ -881,33 +881,32 @@ class Cache_File_Generic extends Cache_File {
 	 * @return void
 	 */
 	private function _flush_based_on_regex( $regex ) {
-		if ( Util_Environment::is_wpmu() && ! Util_Environment::is_wpmu_subdomain() ) {
-			$domain    = get_home_url();
-			$parsed    = wp_parse_url( $domain );
-			$host      = $parsed['host'];
-			$path      = isset( $parsed['path'] ) ? '/' . trim( $parsed['path'], '/' ) : '';
-			$flush_dir = W3TC_CACHE_PAGE_ENHANCED_DIR . DIRECTORY_SEPARATOR . $host . $path;
-		} else {
-			$flush_dir = W3TC_CACHE_PAGE_ENHANCED_DIR . DIRECTORY_SEPARATOR . Util_Environment::host();
-		}
+		$flush_dirs = self::get_sitemap_flush_dirs(
+			W3TC_CACHE_PAGE_ENHANCED_DIR,
+			Util_Environment::host(),
+			\get_home_url(),
+			Util_Environment::is_wpmu() && ! Util_Environment::is_wpmu_subdomain()
+		);
 
-		$dir = @opendir( $flush_dir );
-		if ( $dir ) {
-			$w3tc_entry = @readdir( $dir );
-			while ( false !== $w3tc_entry ) {
-				if ( '.' === $w3tc_entry || '..' === $w3tc_entry ) {
-					$w3tc_entry = @readdir( $dir );
-					continue;
-				}
-
-				if ( preg_match( '~' . $regex . '~', basename( $w3tc_entry ) ) ) {
-					Util_File::rmdir( $flush_dir . DIRECTORY_SEPARATOR . $w3tc_entry );
-				}
-
+		foreach ( $flush_dirs as $flush_dir ) {
+			$dir = @opendir( $flush_dir );
+			if ( $dir ) {
 				$w3tc_entry = @readdir( $dir );
-			}
+				while ( false !== $w3tc_entry ) {
+					if ( '.' === $w3tc_entry || '..' === $w3tc_entry ) {
+						$w3tc_entry = @readdir( $dir );
+						continue;
+					}
 
-			@closedir( $dir );
+					if ( preg_match( '~' . $regex . '~', basename( $w3tc_entry ) ) ) {
+						Util_File::rmdir( $flush_dir . DIRECTORY_SEPARATOR . $w3tc_entry );
+					}
+
+					$w3tc_entry = @readdir( $dir );
+				}
+
+				@closedir( $dir );
+			}
 		}
 	}
 }
