@@ -293,7 +293,8 @@ class Cdn_CloudFront_Pagination_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * A NextMarker that does not advance does not loop.
+	 * A NextMarker that does not advance does not loop, and the repeated page's
+	 * distribution is listed once.
 	 *
 	 * @return void
 	 */
@@ -312,9 +313,11 @@ class Cdn_CloudFront_Pagination_Test extends WP_UnitTestCase {
 			)
 		);
 
-		CdnEngine_CloudFront_Distributions::list_all( $client );
+		$dists = CdnEngine_CloudFront_Distributions::list_all( $client );
 
 		$this->assertCount( 2, $client->calls );
+		$this->assertCount( 1, $dists );
+		$this->assertSame( 'EMATCH', $dists[0]['Id'] );
 	}
 
 	/**

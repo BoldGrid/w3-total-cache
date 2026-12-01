@@ -32,7 +32,7 @@ class CdnEngine_CloudFront_Distributions {
 	 *
 	 * CloudFront returns at most 100 distributions per request. Paging stops when the
 	 * response is not truncated, when NextMarker is missing or unchanged, or after
-	 * MAX_PAGES requests.
+	 * MAX_PAGES requests. A distribution returned on more than one page is listed once.
 	 *
 	 * @since X.X.X
 	 *
@@ -53,7 +53,13 @@ class CdnEngine_CloudFront_Distributions {
 			$result = $api->listDistributions( $params );
 
 			if ( ! empty( $result['DistributionList']['Items'] ) ) {
-				$all_dists = \array_merge( $all_dists, $result['DistributionList']['Items'] );
+				foreach ( $result['DistributionList']['Items'] as $dist ) {
+					if ( ! isset( $dist['Id'] ) ) {
+						$all_dists[] = $dist;
+					} elseif ( ! isset( $all_dists[ 'id:' . $dist['Id'] ] ) ) {
+						$all_dists[ 'id:' . $dist['Id'] ] = $dist;
+					}
+				}
 			}
 
 			$is_truncated = ! empty( $result['DistributionList']['IsTruncated'] );
@@ -68,6 +74,6 @@ class CdnEngine_CloudFront_Distributions {
 			$marker = $next_marker;
 		}
 
-		return $all_dists;
+		return \array_values( $all_dists );
 	}
 }

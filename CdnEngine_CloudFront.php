@@ -252,13 +252,9 @@ class CdnEngine_CloudFront extends CdnEngine_Base {
 		}
 
 		// Search all CloudFront distributions, following pagination.
-		$dists = array(
-			'DistributionList' => array(
-				'Items' => CdnEngine_CloudFront_Distributions::list_all( $this->api ),
-			),
-		);
+		$dists = CdnEngine_CloudFront_Distributions::list_all( $this->api );
 
-		if ( ! count( $dists['DistributionList']['Items'] ) ) {
+		if ( ! count( $dists ) ) {
 			$error = 'No distributions found.';
 
 			return false;
@@ -432,8 +428,8 @@ class CdnEngine_CloudFront extends CdnEngine_Base {
 	 * distribution is found, it throws an exception. It can also accept an optional parameter
 	 * to provide a list of distributions.
 	 *
-	 * @param array|null $dists Optional. A list of distributions to search through. If null,
-	 *                          the list is fetched from the CloudFront API.
+	 * @param array|null $dists Optional. A list of distribution summaries to search through.
+	 *                          If null, all distributions are fetched from the CloudFront API.
 	 *
 	 * @return array The distribution details associated with the origin.
 	 *
@@ -441,22 +437,17 @@ class CdnEngine_CloudFront extends CdnEngine_Base {
 	 */
 	private function _get_distribution( $dists = null ) {
 		if ( is_null( $dists ) ) {
-			$dists = array(
-				'DistributionList' => array(
-					'Items' => CdnEngine_CloudFront_Distributions::list_all( $this->api ),
-				),
-			);
+			$dists = CdnEngine_CloudFront_Distributions::list_all( $this->api );
 		}
 
-		if ( ! isset( $dists['DistributionList']['Items'] ) || ! count( $dists['DistributionList']['Items'] ) ) {
+		if ( empty( $dists ) ) {
 			throw new \Exception( \esc_html__( 'No distributions found.', 'w3-total-cache' ) );
 		}
 
 		$dist   = false;
 		$origin = $this->_get_origin();
 
-		$items = $dists['DistributionList']['Items'];
-		foreach ( $items as $dist ) {
+		foreach ( $dists as $dist ) {
 			if ( isset( $dist['Origins']['Items'] ) ) {
 				foreach ( $dist['Origins']['Items'] as $w3tc_o ) {
 					if ( isset( $w3tc_o['DomainName'] ) && $w3tc_o['DomainName'] === $origin ) {
