@@ -192,11 +192,13 @@ class Util_Rule {
 	 *
 	 * The rules file is, by definition, a server-config file, so we require
 	 * a `.conf` extension and reject null bytes and `..` traversal. The
-	 * resolved parent directory must also sit inside ABSPATH or the W3TC
-	 * cache directory, so the writer cannot target server-wide config
-	 * includes outside the site tree. Operators who keep the rules file
-	 * elsewhere include the in-site file from their server config instead.
-	 * Invalid values fall back to the safe in-site-root default.
+	 * resolved parent directory must also sit inside ABSPATH, the site root,
+	 * the W3TC cache directory or a directory listed in the
+	 * `W3TC_CONFIG_PATH_ALLOWED_DIRS` constant, so the writer cannot target
+	 * server-wide config includes outside the site tree. Operators who keep
+	 * the rules file elsewhere either list its directory in that constant or
+	 * include the in-site file from their server config instead. Invalid
+	 * values fall back to the safe in-site-root default.
 	 *
 	 * @since 2.10.0
 	 *
@@ -224,7 +226,14 @@ class Util_Rule {
 
 	/**
 	 * Checks that the parent directory of a rules path resolves inside
-	 * ABSPATH or the W3TC cache directory.
+	 * ABSPATH, the site root, the W3TC cache directory or a directory listed
+	 * in `W3TC_CONFIG_PATH_ALLOWED_DIRS`.
+	 *
+	 * The site root differs from ABSPATH when WordPress is installed in its
+	 * own subdirectory, and it is where the default rules file is written.
+	 *
+	 * `W3TC_CONFIG_PATH_ALLOWED_DIRS` is a directory path or an array of
+	 * them, defined in wp-config.php.
 	 *
 	 * The parent directory must already exist so `realpath()` can resolve
 	 * symlinks; a path whose parent cannot be resolved is rejected.
@@ -246,9 +255,17 @@ class Util_Rule {
 		$roots = array();
 		if ( defined( 'ABSPATH' ) ) {
 			$roots[] = ABSPATH;
+			$roots[] = Util_Environment::site_path();
 		}
 		if ( defined( 'W3TC_CACHE_DIR' ) ) {
 			$roots[] = W3TC_CACHE_DIR;
+		}
+		if ( defined( 'W3TC_CONFIG_PATH_ALLOWED_DIRS' ) ) {
+			foreach ( (array) W3TC_CONFIG_PATH_ALLOWED_DIRS as $dir ) {
+				if ( is_string( $dir ) && '' !== $dir ) {
+					$roots[] = $dir;
+				}
+			}
 		}
 
 		foreach ( $roots as $root ) {
