@@ -555,7 +555,7 @@ class BrowserCache_Plugin {
 		}
 
 		return array(
-			'etag'     => $w3tc_c->get_boolean( $prefix . 'etag' ),
+			'etag'     => $w3tc_c->get_boolean( $prefix . '.etag' ),
 			'expires'  => $w3tc_c->get_boolean( $prefix . '.expires' ),
 			'lifetime' => $lifetime,
 			'static'   => $headers,
