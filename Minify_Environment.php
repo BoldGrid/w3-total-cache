@@ -909,7 +909,8 @@ class Minify_Environment {
 		$rules  = '';
 		$rules .= W3TC_MARKER_BEGIN_MINIFY_CACHE . "\n";
 
-		$common_rules_a   = Dispatcher::nginx_rules_for_browsercache_section( $w3tc_config, 'cssjs', true );
+		$section_rules_a  = Dispatcher::nginx_rules_for_browsercache_section( $w3tc_config, 'cssjs', true );
+		$common_rules_a   = $section_rules_a;
 		$common_rules_a[] = 'add_header Vary "Accept-Encoding";';
 
 		$common_rules = '    ' . implode( "\n    ", $common_rules_a ) . "\n";
@@ -946,6 +947,19 @@ class Minify_Environment {
 			$rules .= "    types {}\n";
 			$rules .= "    default_type text/css;\n";
 			$rules .= "    add_header Content-Encoding gzip;\n";
+			$rules .= $common_rules;
+			$rules .= "}\n";
+		}
+
+		// Plain (uncompressed) files need the CSS & JS policy too. Without this block they get no
+		// Cache-Control when gzip and brotli are off. Only emitted when the section has headers,
+		// because an add_header in a child location replaces the inherited server headers.
+		if ( $browsercache && ! empty( $section_rules_a ) ) {
+			$rules .= "location ~ " . $cache_uri . ".*js$ {\n";
+			$rules .= $common_rules;
+			$rules .= "}\n";
+
+			$rules .= "location ~ " . $cache_uri . ".*css$ {\n";
 			$rules .= $common_rules;
 			$rules .= "}\n";
 		}
