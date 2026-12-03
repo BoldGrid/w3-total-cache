@@ -2139,6 +2139,12 @@ class Extension_ImageService_Plugin_Admin {
 		$w3tc_enabled  = isset( $w3tc_settings['auto'] ) && 'enabled' === $w3tc_settings['auto'];
 
 		if ( $w3tc_enabled && in_array( get_post_mime_type( $post_id ), self::$mime_types, true ) ) {
+			// An upload cannot ask for filesystem credentials, and the credential check in
+			// submit_images() ends the request, so skip the conversion instead of aborting it.
+			if ( ! Util_WpFile::can_connect_filesystem() ) {
+				return;
+			}
+
 			$this->submit_images( array( $post_id ) );
 		}
 	}
