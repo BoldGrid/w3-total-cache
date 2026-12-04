@@ -1315,7 +1315,46 @@ class PgCache_Environment {
 			return substr( $cache_dir, strlen( $doc_root ) );
 		}
 
+		// The rules expand %{DOCUMENT_ROOT} (or the matching env variable) on the server, so strip that same root.
+		// Util_Environment::document_root() can resolve to ABSPATH (e.g. index.php in web/wp), which would leave the absolute path in place.
+		foreach ( self::apache_server_document_roots() as $server_root ) {
+			if ( 0 === strpos( $cache_dir, $server_root . '/' ) ) {
+				return substr( $cache_dir, strlen( $server_root ) );
+			}
+		}
+
 		return str_replace( Util_Environment::document_root(), '', $cache_dir );
+	}
+
+	/**
+	 * Returns the document roots that Apache expands in the page cache rules.
+	 *
+	 * Mirrors {@see Util_Rule::apache_docroot_variable()}: the same server variable is read, so the path
+	 * stripped here is the root the rule prefixes. The configured value is tried first, then its real path
+	 * when it resolves (a symlinked docroot).
+	 *
+	 * @return string[] Normalized paths without a trailing slash; empty when the variable is not set.
+	 */
+	private static function apache_server_document_roots() {
+		$docroot_variable = Util_Rule::apache_docroot_variable();
+		$key              = 'DOCUMENT_ROOT';
+		if ( preg_match( '~^%\{(?:ENV:)?([A-Z_]+)\}$~', $docroot_variable, $matches ) ) {
+			$key = $matches[1];
+		}
+
+		if ( empty( $_SERVER[ $key ] ) || ! is_string( $_SERVER[ $key ] ) ) {
+			return array();
+		}
+
+		$root  = Util_Environment::normalize_path( wp_unslash( $_SERVER[ $key ] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$roots = array( $root );
+
+		$real = realpath( $root );
+		if ( false !== $real ) {
+			$roots[] = Util_Environment::normalize_path( $real );
+		}
+
+		return array_values( array_unique( array_filter( $roots ) ) );
 	}
 
 	/**
