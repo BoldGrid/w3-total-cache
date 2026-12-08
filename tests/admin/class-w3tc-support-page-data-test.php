@@ -344,4 +344,26 @@ class W3tc_Support_Page_Data_Test extends WP_UnitTestCase {
 			"support-page-gates.js failed:\n" . implode( "\n", $output )
 		);
 	}
+
+	/**
+	 * Postprocess URL is single-encoded in PHP so JS encodeURIComponent produces
+	 * the double-encoded value Wufoo expects (preventing triple-encoding 404s).
+	 *
+	 * @since 2.11.2
+	 *
+	 * @return void
+	 */
+	public function test_postprocess_is_single_encoded_for_js_query_pair() {
+		$data = Support_Page::client_data();
+		$this->assertIsArray( $data );
+
+		$decoded_once = rawurldecode( $data['postprocess'] );
+		$this->assertMatchesRegularExpression(
+			'#^https?://#',
+			$decoded_once,
+			'Decoding postprocess once must yield an absolute http(s) URL, not a still-encoded string.'
+		);
+		$this->assertStringContainsString( 'page=w3tc_support', $decoded_once );
+		$this->assertStringContainsString( 'done=1', $decoded_once );
+	}
 }
