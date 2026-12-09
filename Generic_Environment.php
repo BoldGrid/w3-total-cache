@@ -49,13 +49,21 @@ class Generic_Environment {
 			$f  = ConfigUtil::is_item_exists( 0, false );
 			$f2 = file_exists( Config::util_config_filename_legacy_v2( 0, false ) );
 
-			$w3tc_c = Dispatcher::config_master();
+			$w3tc_c      = Dispatcher::config_master();
+			$save_failed = false;
 			if ( ( $f || $f2 ) && $w3tc_c->is_compiled() ) {
-				$w3tc_c->save();
-				$f = ConfigUtil::is_item_exists( 0, false );
+				try {
+					$w3tc_c->save();
+					$f = ConfigUtil::is_item_exists( 0, false );
+				} catch ( \Exception $ex ) {
+					// An unwritable master.php is reported as a notice. A raw exception would abort wp-admin.
+					$save_failed = true;
+					$exs->push( $ex );
+				}
 			}
 
-			if ( $f && $f2 ) {
+			// Keep the legacy config when the new master config could not be written.
+			if ( $f && $f2 && ! $save_failed ) {
 				@unlink( Config::util_config_filename_legacy_v2( 0, false ) );
 			}
 		}
