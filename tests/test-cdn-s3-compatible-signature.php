@@ -53,8 +53,8 @@ class Cdn_S3_Compatible_Signature_Test extends WP_UnitTestCase {
 	/**
 	 * Endpoints that reject SigV2.
 	 *
-	 * Only the AWS host carries its region in the name. The engine signs the other hosts with the default
-	 * us-east-1 scope, including the Backblaze B2 host, whose own region is us-west-002.
+	 * The AWS, DigitalOcean Spaces and Backblaze B2 hosts carry their region in the name. Cloudflare R2
+	 * has no region in its host and keeps the default us-east-1 scope.
 	 *
 	 * @since 2.11.1
 	 *
@@ -64,7 +64,8 @@ class Cdn_S3_Compatible_Signature_Test extends WP_UnitTestCase {
 		return array(
 			'cloudflare r2' => array( 'abc123.r2.cloudflarestorage.com' ),
 			'aws regional'  => array( 's3.eu-west-1.amazonaws.com' ),
-			'backblaze'     => array( 's3.us-west-002.backblazeb2.com' ), // Signed with us-east-1, not us-west-002.
+			'backblaze'     => array( 's3.us-west-002.backblazeb2.com' ),
+			'digitalocean'  => array( 'fra1.digitaloceanspaces.com' ),
 		);
 	}
 
@@ -167,6 +168,38 @@ class Cdn_S3_Compatible_Signature_Test extends WP_UnitTestCase {
 		$this->make_engine( 's3.eu-west-1.amazonaws.com' );
 
 		$this->assertSame( 'eu-west-1', \S3Compatible::getRegion() );
+	}
+
+	/**
+	 * The signing scope follows the region named in a DigitalOcean Spaces or Backblaze B2 host.
+	 *
+	 * @since 2.11.1
+	 *
+	 * @dataProvider region_host_provider
+	 *
+	 * @param string $api_host Endpoint host.
+	 * @param string $region   Region named in the host.
+	 *
+	 * @return void
+	 */
+	public function test_v4_scope_uses_region_named_in_endpoint_host( $api_host, $region ) {
+		$this->make_engine( $api_host );
+
+		$this->assertSame( $region, \S3Compatible::getRegion() );
+	}
+
+	/**
+	 * Hosts that name their region in the host, and that region.
+	 *
+	 * @since 2.11.1
+	 *
+	 * @return array
+	 */
+	public function region_host_provider() {
+		return array(
+			'digitalocean fra1' => array( 'fra1.digitaloceanspaces.com', 'fra1' ),
+			'backblaze us-west' => array( 's3.us-west-002.backblazeb2.com', 'us-west-002' ),
+		);
 	}
 
 	/**
