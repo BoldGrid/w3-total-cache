@@ -492,8 +492,7 @@ class PgCache_Flush extends PgCache_ContentGrabber {
 				foreach ( $w3tc_data['cookies'] as $cookie ) {
 					foreach ( $w3tc_data['encryptions'] as $encryption ) {
 						foreach ( $w3tc_data['compressions'] as $compression ) {
-							$page_keys   = array();
-							$page_keys[] = $this->_get_page_key(
+							$page_key  = $this->_get_page_key(
 								array(
 									'useragent'   => $mobile_group,
 									'referrer'    => $referrer_group,
@@ -504,6 +503,7 @@ class PgCache_Flush extends PgCache_ContentGrabber {
 								),
 								$w3tc_data['url']
 							);
+							$page_keys = $this->_page_key_spellings( $page_key, $w3tc_data['group'], false );
 
 							$page_keys = apply_filters( 'w3tc_pagecache_flush_url_keys', $page_keys );
 
