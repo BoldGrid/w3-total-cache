@@ -138,12 +138,8 @@ class Generic_AdminActions_Config {
 		@header( 'Content-Type: application/json; charset=utf-8' );
 		@header( 'X-Content-Type-Options: nosniff' );
 		@header(
-			sprintf(
-				// Translators: 1 filename.
-				__(
-					'Content-Disposition: attachment; filename=%1$s.json',
-					'w3-total-cache'
-				),
+			\sprintf(
+				'Content-Disposition: attachment; filename=%s.json',
 				$filename
 			)
 		);
