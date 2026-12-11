@@ -22,46 +22,61 @@ use W3TC\Util_Java;
 class W3tc_Util_Java_Test extends WP_UnitTestCase {
 
 	/**
-	 * Canonical path of a binary Util_Java::validate() accepted.
-	 * Resolved once and reused so tests skip when this host has no
-	 * in-allowlist executable among the candidates.
+	 * Path to a real, executable file that is always under the default
+	 * allowlist on Linux (/usr/bin). Resolved once and reused so tests
+	 * skip cleanly on platforms where the binary is missing.
 	 *
 	 * @var string
 	 */
 	private static $valid_binary = '';
 
 	/**
-	 * Resolve a known-good executable path that validate() accepts.
-	 *
-	 * realpath() of /usr/bin/env can leave the default allowlist when
-	 * that path is a symlink to a coreutils build outside /usr/bin.
-	 * An executable realpath is not enough; keep the canonical path
-	 * only when Util_Java::validate() accepts the candidate. Later
-	 * names cover hosts where the coreutils names all resolve outside
-	 * the allowlist but /usr/bin/bash does not.
+	 * Resolve a known-good executable under the configured allowlist
+	 * using filesystem checks only. Validator results are asserted in
+	 * the tests, not used to choose the fixture.
 	 *
 	 * @return void
 	 */
 	public static function setUpBeforeClass(): void {
 		parent::setUpBeforeClass();
 
-		$candidates = array(
-			'/usr/bin/env',
-			'/usr/bin/true',
-			'/usr/bin/test',
-			'/usr/bin/bash',
-			'/usr/bin/dash',
-		);
-		foreach ( $candidates as $candidate ) {
-			if ( ! is_executable( $candidate ) ) {
-				continue;
-			}
-			$validated = Util_Java::validate( $candidate );
-			if ( is_string( $validated ) && '' !== $validated ) {
-				self::$valid_binary = $validated;
+		foreach ( array( '/usr/bin/env', '/usr/bin/true', '/usr/bin/test' ) as $candidate ) {
+			$real = realpath( $candidate );
+			if (
+				false !== $real
+				&& is_file( $real )
+				&& is_executable( $real )
+				&& self::path_is_under_allowed_dirs( $real )
+			) {
+				self::$valid_binary = $real;
 				break;
 			}
 		}
+	}
+
+	/**
+	 * True when a canonical path is under allowed_dirs().
+	 *
+	 * Prefix check only. Does not call Util_Java::validate().
+	 *
+	 * @since 2.11.0
+	 *
+	 * @param string $real Canonical path.
+	 *
+	 * @return bool
+	 */
+	private static function path_is_under_allowed_dirs( $real ) {
+		foreach ( Util_Java::allowed_dirs() as $dir ) {
+			if ( ! is_string( $dir ) || '' === $dir ) {
+				continue;
+			}
+			$prefix = rtrim( $dir, '/\\' ) . DIRECTORY_SEPARATOR;
+			if ( 0 === strpos( $real, $prefix ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
