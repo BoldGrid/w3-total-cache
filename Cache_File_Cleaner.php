@@ -38,6 +38,24 @@ class Cache_File_Cleaner {
 	protected $_exclude = array();
 
 	/**
+	 * Entries that still exist after a removal attempt (ENG3-5129).
+	 *
+	 * @var int
+	 */
+	protected $failed_count = 0;
+
+	/**
+	 * Number of entries that could not be removed by the last clean.
+	 *
+	 * @since 2.11.2
+	 *
+	 * @return int
+	 */
+	public function failed_count() {
+		return $this->failed_count;
+	}
+
+	/**
 	 * PHP5-style constructor
 	 *
 	 * @param array $w3tc_config Config.
@@ -58,6 +76,7 @@ class Cache_File_Cleaner {
 	public function clean() {
 		Util_Environment::set_time_limit( $this->_clean_timelimit );
 
+		$this->failed_count = 0;
 		$this->_clean( $this->_cache_dir, false );
 	}
 
