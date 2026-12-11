@@ -235,6 +235,8 @@ class Util_Debug {
 	/**
 	 * Log cache purge event
 	 *
+	 * @since 0.13.0
+	 *
 	 * @param unknown $w3tc_module           Module.
 	 * @param string  $w3tc_message          Message.
 	 * @param array   $parameters       Parameters.
@@ -379,6 +381,8 @@ class Util_Debug {
 	/**
 	 * Log purge should print item
 	 *
+	 * @since 0.13.0
+	 *
 	 * @param array  $backtrace Backtrace.
 	 * @param string $n         Key.
 	 *
@@ -403,6 +407,8 @@ class Util_Debug {
 
 	/**
 	 * Encode parameters
+	 *
+	 * @since 0.13.0
 	 *
 	 * @param array $args      Arguments.
 	 * @param bool  $scrub_sql Optional. Replace every quoted and numeric value in the
@@ -444,6 +450,8 @@ class Util_Debug {
 
 	/**
 	 * Clean debug output with label headers.
+	 *
+	 * @since 2.3.0
 	 *
 	 * @param string $w3tc_label Label.
 	 * @param array  $w3tc_data  Data.
