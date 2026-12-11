@@ -605,7 +605,9 @@ class PgCache_ContentGrabber {
 								array( 'compression' => $_compression )
 							)
 						);
-						$cache->hard_delete( $_page_key, $this->_page_group );
+						foreach ( $this->_page_key_spellings( $_page_key, $this->_page_group, false ) as $_spelling_key ) {
+							$cache->hard_delete( $_spelling_key, $this->_page_group );
+						}
 					}
 				}
 			}
@@ -2264,6 +2266,61 @@ class PgCache_ContentGrabber {
 	}
 
 	/**
+	 * Returns the cache key spellings for Disk: Enhanced percent-encoded paths.
+	 *
+	 * Disk: Enhanced stores percent-encoded octets in lowercase hex (%e6), while
+	 * nginx looks up the raw request URI which browsers, AlwaysCached, and the
+	 * cache primer send with uppercase hex (%E6). Returning both all-lowercase
+	 * and all-uppercase hex spellings keeps nginx hits, purges, and refreshes
+	 * aligned without altering ASCII letter case or non-enhanced engines.
+	 *
+	 * @since X.X.X
+	 *
+	 * @param string $page_key      Primary page cache key.
+	 * @param string $group         Cache group.
+	 * @param bool   $require_nginx Whether to require nginx server detection.
+	 *
+	 * @return array List of one or two cache key spellings.
+	 */
+	public function _page_key_spellings( $page_key, $group = '', $require_nginx = true ) {
+		if (
+			! \is_string( $page_key )
+			|| '' === $page_key
+			|| ! $this->_enhanced_mode
+			|| $this->_nginx_memcached
+			|| ! empty( $group )
+		) {
+			return array( $page_key );
+		}
+
+		if ( $require_nginx && ! Util_Environment::is_nginx() ) {
+			return array( $page_key );
+		}
+
+		if ( 1 !== \preg_match( '~%[0-9a-f]{2}~', $page_key ) ) {
+			return array( $page_key );
+		}
+
+		if ( ! w3tc_apply_filters( 'pagecache_percent_case_both', true, $page_key ) ) {
+			return array( $page_key );
+		}
+
+		$upper = \preg_replace_callback(
+			'~%[0-9a-f]{2}~',
+			static function ( $octet ) {
+				return \strtoupper( $octet[0] );
+			},
+			$page_key
+		);
+
+		if ( ! \is_string( $upper ) || $upper === $page_key ) {
+			return array( $page_key );
+		}
+
+		return array( $page_key, $upper );
+	}
+
+	/**
 	 * Appends debugging information to the footer comment.
 	 *
 	 * @param array $strings An array of strings to append debugging information to.
@@ -3427,7 +3484,9 @@ class PgCache_ContentGrabber {
 							)
 						)
 					);
-					$cache->hard_delete( $_page_key, $this->_page_group );
+					foreach ( $this->_page_key_spellings( $_page_key, $this->_page_group, false ) as $_spelling_key ) {
+						$cache->hard_delete( $_spelling_key, $this->_page_group );
+					}
 				}
 
 				return $buffer;
@@ -3501,8 +3560,10 @@ class PgCache_ContentGrabber {
 			$_data = apply_filters( 'w3tc_pagecache_set', $_data, $this->_page_key, $this->_page_group );
 
 			if ( ! empty( $_data ) ) {
-				$cache->set( $this->_page_key, $_data, $this->_lifetime, $this->_page_group );
-				$something_was_set = true;
+				foreach ( $this->_page_key_spellings( $this->_page_key, $this->_page_group ) as $_spelling_key ) {
+					$cache->set( $_spelling_key, $_data, $this->_lifetime, $this->_page_group );
+					$something_was_set = true;
+				}
 			}
 		}
 
