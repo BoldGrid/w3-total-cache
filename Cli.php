@@ -208,8 +208,13 @@ class W3TotalCache_Command extends \WP_CLI_Command {
 						if ( \is_numeric( $vars['post_id'] ) ) {
 							try {
 								\w3tc_flush_post( $vars['post_id'], true );
+								$flushed = self::run_pagecache_flush_now();
 							} catch ( \Exception $e ) {
 								\WP_CLI::error( \__( 'Flushing the page from cache failed.', 'w3-total-cache' ) );
+							}
+
+							if ( empty( $flushed ) ) {
+								\WP_CLI::error( \__( 'Flushing the page from cache failed: a cache file could not be removed.', 'w3-total-cache' ) );
 							}
 							\WP_CLI::success( \__( 'The page is flushed from cache successfully.', 'w3-total-cache' ) );
 						} else {
@@ -218,8 +223,13 @@ class W3TotalCache_Command extends \WP_CLI_Command {
 					} elseif ( isset( $vars['permalink'] ) ) {
 						try {
 							\w3tc_flush_url( $vars['permalink'] );
+							$flushed = self::run_pagecache_flush_now();
 						} catch ( \Exception $e ) {
 							\WP_CLI::error( \__( 'Flushing the page from cache failed.', 'w3-total-cache' ) );
+						}
+
+						if ( empty( $flushed ) ) {
+							\WP_CLI::error( \__( 'Flushing the page from cache failed: a cache file could not be removed.', 'w3-total-cache' ) );
 						}
 
 						\WP_CLI::success( \__( 'The page is flushed from cache successfully.', 'w3-total-cache' ) );
