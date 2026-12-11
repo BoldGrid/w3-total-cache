@@ -3557,11 +3557,11 @@ class PgCache_ContentGrabber {
 				$_data['has_dynamic'] = true;
 			}
 
-			foreach ( $this->_page_key_spellings( $this->_page_key, $this->_page_group ) as $_spelling_key ) {
-				$_spelling_data = apply_filters( 'w3tc_pagecache_set', $_data, $_spelling_key, $this->_page_group );
+			$_data = apply_filters( 'w3tc_pagecache_set', $_data, $this->_page_key, $this->_page_group );
 
-				if ( ! empty( $_spelling_data ) ) {
-					$cache->set( $_spelling_key, $_spelling_data, $this->_lifetime, $this->_page_group );
+			if ( ! empty( $_data ) ) {
+				foreach ( $this->_page_key_spellings( $this->_page_key, $this->_page_group ) as $_spelling_key ) {
+					$cache->set( $_spelling_key, $_data, $this->_lifetime, $this->_page_group );
 					$something_was_set = true;
 				}
 			}
