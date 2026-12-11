@@ -227,7 +227,7 @@ add_filter(
 | `w3tc_pagecache_rules_nginx_accept_qs_rules` | `add_filter()` | 2 | `$query_rules, $query` | [PgCache_Environment.php:1726](../PgCache_Environment.php#L1726) |
 | `w3tc_pagecache_rules_nginx_rewrite_cond` | `add_filter()` | 1 | `''` | [PgCache_Environment.php:1851](../PgCache_Environment.php#L1851) |
 | `w3tc_pagecache_rules_nginx_uri_prefix` | `add_filter()` | 1 | `$uri_prefix` | [PgCache_Environment.php:2052](../PgCache_Environment.php#L2052) |
-| `w3tc_pagecache_set` | `add_filter()` | 3 | `$_data, $_spelling_key, $this->_page_group` | [PgCache_ContentGrabber.php:3561](../PgCache_ContentGrabber.php#L3561) |
+| `w3tc_pagecache_set` | `add_filter()` | 3 | `$_data, $this->_page_key, $this->_page_group` | [PgCache_ContentGrabber.php:3560](../PgCache_ContentGrabber.php#L3560) |
 | `w3tc_pagecache_set_header` | `add_filter()` | 3 | `$h, $h, 'file_generic'` | [Cache_File_Generic.php:430](../Cache_File_Generic.php#L430) |
 | `w3tc_pageurls_wp_json_base` | `add_filter()` | 1 | `$wp_json_base` | [Util_PageUrls.php:909](../Util_PageUrls.php#L909) |
 | `w3tc_page_extract_group` | `add_filter()` | 3 | `$page_key_extension['group'], $this->_request_url_fragments['host'] . $this->_request_uri, $page_key_extension` | [PgCache_ContentGrabber.php:437](../PgCache_ContentGrabber.php#L437) |
