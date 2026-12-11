@@ -159,6 +159,40 @@ class Cache_File_Flush_Failure_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A group flush uses the hard-delete cleaner, and an entry it cannot remove makes the flush report failure.
+	 *
+	 * @since 2.11.2
+	 *
+	 * @return void
+	 */
+	public function test_group_flush_hard_delete_reports_failure_when_file_cannot_be_removed() {
+		if ( function_exists( 'posix_geteuid' ) && 0 === posix_geteuid() ) {
+			$this->markTestSkipped( 'Root can remove files in a read-only directory.' );
+		}
+
+		$dir   = $this->scratch_dir( 'group' );
+		$group = $dir . '/grp';
+		$this->assertTrue( mkdir( $group, 0755 ) );
+		$file = $group . '/page.html';
+		$this->assertNotFalse( file_put_contents( $file, 'cached' ) );
+		$this->assertTrue( chmod( $group, 0555 ) );
+		clearstatcache();
+
+		try {
+			$result = $this->cache( $dir )->flush( 'grp' );
+
+			$this->assertFalse( $result, 'Group flush reported success while the cache file was still present.' );
+			$this->assertFileExists( $file );
+		} finally {
+			chmod( $group, 0755 );
+			if ( is_file( $file ) ) {
+				unlink( $file );
+			}
+			rmdir( $group );
+		}
+	}
+
+	/**
 	 * An entry that is already gone is not a flush failure.
 	 *
 	 * @since 2.11.2

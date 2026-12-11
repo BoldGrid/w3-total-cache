@@ -230,8 +230,13 @@ class W3TotalCache_Command extends \WP_CLI_Command {
 
 						try {
 							\w3tc_flush_posts();
+							$flushed = self::run_pagecache_flush_now();
 						} catch ( \Exception $e ) {
 							\WP_CLI::error( \__( 'Flushing the page cache failed.', 'w3-total-cache' ) );
+						}
+
+						if ( empty( $flushed ) ) {
+							\WP_CLI::error( \__( 'Flushing the page cache failed: a cache file could not be removed.', 'w3-total-cache' ) );
 						}
 
 						\WP_CLI::success( \__( 'The page cache is flushed successfully.', 'w3-total-cache' ) );
