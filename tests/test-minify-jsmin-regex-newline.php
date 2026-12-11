@@ -89,6 +89,10 @@ class W3tc_Minify_Jsmin_Regex_Newline_Test extends WP_UnitTestCase {
 				"var x = a /\nb;",
 				"var x=a/\nb;",
 			),
+			'newline then division is not a regex' => array(
+				"var a = b\n/ 2;",
+				'var a=b/2;',
+			),
 		);
 
 		foreach ( $cases as $label => $pair ) {
