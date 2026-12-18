@@ -16,6 +16,38 @@ namespace W3TC;
  */
 class Util_WpFile {
 	/**
+	 * Checks whether the WordPress filesystem can be reached without credentials from the user.
+	 *
+	 * Runs the same checks as ajax_check_credentials() but never sends a response, so callers that
+	 * cannot end the request (such as a media upload) can skip their filesystem work instead.
+	 *
+	 * @since X.X.X
+	 *
+	 * @uses WP_Filesystem()
+	 * @uses request_filesystem_credentials()
+	 * @uses get_filesystem_method()
+	 * @uses ABSPATH
+	 *
+	 * @return bool True when WP_Filesystem() connected, false when credentials are required or the connection failed.
+	 */
+	public static function can_connect_filesystem() {
+		if ( ! function_exists( 'get_filesystem_method' ) ) {
+			require_once ABSPATH . '/wp-admin/includes/file.php';
+		}
+
+		$access_type = get_filesystem_method();
+
+		ob_start();
+		$credentials = request_filesystem_credentials(
+			site_url() . '/wp-admin/',
+			$access_type
+		);
+		ob_end_clean();
+
+		return false !== $credentials && (bool) WP_Filesystem( $credentials );
+	}
+
+	/**
 	 * Checks the credentials for accessing the WordPress filesystem via AJAX.
 	 *
 	 * This method verifies if the system can connect to the WordPress filesystem using the available access methods

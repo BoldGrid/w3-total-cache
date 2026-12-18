@@ -238,9 +238,8 @@ class UserExperience_LazyLoad_Plugin {
 					'},1);' .
 				'});';
 
-			$embed_script =
-				'<style>img.lazy{min-height:1px}</style>' .
-				'<link href="' . esc_url( $js_url ) . '" as="script">';
+			// No preload link: the script loads async from the footer.
+			$embed_script = '<style>img.lazy{min-height:1px}</style>';
 
 			$buffer = preg_replace(
 				'~<head(\s+[^>]*)*>~Ui',
