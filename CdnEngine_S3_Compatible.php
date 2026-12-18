@@ -48,10 +48,43 @@ class CdnEngine_S3_Compatible extends CdnEngine_Base {
 			$w3tc_config
 		);
 
-		$this->_s3 = new \S3Compatible( $w3tc_config['key'], $w3tc_config['secret'], false, $w3tc_config['api_host'] );
+		$this->_s3 = new \S3Compatible(
+			$w3tc_config['key'],
+			$w3tc_config['secret'],
+			false,
+			$w3tc_config['api_host'],
+			self::region_from_api_host( $w3tc_config['api_host'] )
+		);
 		$this->_s3->setSignatureVersion( 'v4' );
 
 		parent::__construct( $w3tc_config );
+	}
+
+	/**
+	 * Returns the signing region named in a provider endpoint host.
+	 *
+	 * DigitalOcean Spaces (`fra1.digitaloceanspaces.com`) and Backblaze B2 (`s3.us-west-002.backblazeb2.com`)
+	 * carry their region in the host. Any other host returns an empty string, so the client keeps its own
+	 * default (us-east-1 for R2, and the AWS host parse).
+	 *
+	 * @since 2.11.1
+	 *
+	 * @param string $api_host Endpoint host.
+	 *
+	 * @return string Region, or an empty string when the host does not name one.
+	 */
+	private static function region_from_api_host( $api_host ) {
+		$host = strtolower( (string) $api_host );
+
+		if ( preg_match( '/^([a-z0-9-]+)\.digitaloceanspaces\.com$/', $host, $match ) ) {
+			return $match[1];
+		}
+
+		if ( preg_match( '/^s3\.([a-z0-9-]+)\.backblazeb2\.com$/', $host, $match ) ) {
+			return $match[1];
+		}
+
+		return '';
 	}
 
 	/**
