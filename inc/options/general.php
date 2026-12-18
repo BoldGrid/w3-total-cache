@@ -918,7 +918,7 @@ require W3TC_INC_DIR . '/options/common/header.php';
 				<th><?php Util_Ui::e_config_label( 'config.path' ); ?></th>
 				<td>
 					<input type="text" name="config__path" value="<?php echo esc_attr( $this->_config->get_string( 'config.path' ) ); ?>" size="80" <?php Util_Ui::sealing_disabled( 'common.' ); ?>/>
-					<p class="description"><?php esc_html_e( 'If empty the default path will be used. Custom paths must end in .conf and be inside the WordPress directory or the W3 Total Cache cache directory; otherwise the default path is used.', 'w3-total-cache' ); ?></p>
+					<p class="description"><?php esc_html_e( 'If empty the default path will be used. Custom paths must end in .conf and be inside the WordPress directory, the site root, the W3 Total Cache cache directory or a directory listed in the W3TC_CONFIG_PATH_ALLOWED_DIRS constant; otherwise the default path is used.', 'w3-total-cache' ); ?></p>
 				</td>
 			</tr>
 			<?php endif; ?>
