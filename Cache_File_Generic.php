@@ -798,6 +798,11 @@ class Cache_File_Generic extends Cache_File {
 			}
 
 			$w3tc_c->clean();
+
+			// A cache file that is still present after the removal attempts is a failed flush (ENG3-5129).
+			if ( $w3tc_c->failed_count() > 0 ) {
+				return false;
+			}
 		}
 
 		return true;

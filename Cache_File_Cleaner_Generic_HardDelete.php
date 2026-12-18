@@ -39,8 +39,10 @@ class Cache_File_Cleaner_Generic_HardDelete extends Cache_File_Cleaner_Generic {
 		if ( substr( $w3tc_entry, -4 ) === '_old' && ! $this->is_old_file_valid( $full_path ) ) {
 			++$this->processed_count;
 			@unlink( $full_path );
+			$this->record_if_present( $full_path );
 		} elseif ( ! $this->is_valid( $full_path ) ) {
 			@unlink( $full_path );
+			$this->record_if_present( $full_path );
 		}
 	}
 }
