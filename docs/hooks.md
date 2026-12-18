@@ -106,17 +106,17 @@ add_filter(
 | `w3tc_ajax_base_capability_` | `add_filter()` | 1 | `'manage_options'` | [Generic_Plugin_Admin.php:365](../Generic_Plugin_Admin.php#L365) |
 | `w3tc_ajax_capability_{action}` | `add_filter()` | 1 | `$base_capability` | [Generic_Plugin_Admin.php:366](../Generic_Plugin_Admin.php#L366) |
 | `w3tc_alwayscached_worker_timeslot` | `add_filter()` | 1 | `$timeslot_seconds` | [Extension_AlwaysCached_Worker.php:32](../Extension_AlwaysCached_Worker.php#L32) |
-| `w3tc_browsercache_rules_apache` | `add_filter()` | 1 | `$rules` | [BrowserCache_Environment.php:757](../BrowserCache_Environment.php#L757) |
+| `w3tc_browsercache_rules_apache` | `add_filter()` | 1 | `$rules` | [BrowserCache_Environment.php:759](../BrowserCache_Environment.php#L759) |
 | `w3tc_browsercache_rules_apache_brotli` | `add_filter()` | 1 | `$rules_brotli` | [BrowserCache_Environment.php:387](../BrowserCache_Environment.php#L387) |
 | `w3tc_browsercache_rules_apache_cssjs` | `add_filter()` | 1 | `$this->_rules_cache_generate_apache_for_type( $w3tc_config, $mime_types2['cssjs'], 'cssjs' )` | [BrowserCache_Environment.php:463](../BrowserCache_Environment.php#L463) |
 | `w3tc_browsercache_rules_apache_deflate` | `add_filter()` | 1 | `$rules_deflate` | [BrowserCache_Environment.php:448](../BrowserCache_Environment.php#L448) |
-| `w3tc_browsercache_rules_apache_headers` | `add_filter()` | 1 | `$rules_headers` | [BrowserCache_Environment.php:740](../BrowserCache_Environment.php#L740) |
+| `w3tc_browsercache_rules_apache_headers` | `add_filter()` | 1 | `$rules_headers` | [BrowserCache_Environment.php:742](../BrowserCache_Environment.php#L742) |
 | `w3tc_browsercache_rules_apache_html` | `add_filter()` | 1 | `$this->_rules_cache_generate_apache_for_type( $w3tc_config, $mime_types2['html'], 'html' )` | [BrowserCache_Environment.php:473](../BrowserCache_Environment.php#L473) |
 | `w3tc_browsercache_rules_apache_mime` | `add_filter()` | 1 | `$rules_mime` | [BrowserCache_Environment.php:335](../BrowserCache_Environment.php#L335) |
 | `w3tc_browsercache_rules_apache_other` | `add_filter()` | 1 | `$this->_rules_cache_generate_apache_for_type( $w3tc_config, $mime_types2['other'], 'other' )` | [BrowserCache_Environment.php:483](../BrowserCache_Environment.php#L483) |
-| `w3tc_browsercache_rules_apache_rewrite` | `add_filter()` | 1 | `$g->rules_rewrite()` | [BrowserCache_Environment.php:755](../BrowserCache_Environment.php#L755) |
+| `w3tc_browsercache_rules_apache_rewrite` | `add_filter()` | 1 | `$g->rules_rewrite()` | [BrowserCache_Environment.php:757](../BrowserCache_Environment.php#L757) |
 | `w3tc_browsercache_rules_section` | `add_filter()` | 3 | `$section_rules, $this->w3tc_c, $section` | [BrowserCache_Environment_LiteSpeed.php:140](../BrowserCache_Environment_LiteSpeed.php#L140) |
-| `w3tc_browsercache_rules_section_extensions` | `add_filter()` | 3 | `3: $mime_types, $this->w3tc_c, $section`<br>`3: $mime_types, $w3tc_config, $section` | [BrowserCache_Environment.php:778](../BrowserCache_Environment.php#L778)<br>[BrowserCache_Environment_LiteSpeed.php:121](../BrowserCache_Environment_LiteSpeed.php#L121)<br>[BrowserCache_Environment_Nginx.php:431](../BrowserCache_Environment_Nginx.php#L431) |
+| `w3tc_browsercache_rules_section_extensions` | `add_filter()` | 3 | `3: $mime_types, $this->w3tc_c, $section`<br>`3: $mime_types, $w3tc_config, $section` | [BrowserCache_Environment.php:780](../BrowserCache_Environment.php#L780)<br>[BrowserCache_Environment_LiteSpeed.php:121](../BrowserCache_Environment_LiteSpeed.php#L121)<br>[BrowserCache_Environment_Nginx.php:431](../BrowserCache_Environment_Nginx.php#L431) |
 | `w3tc_build_cdn_file_array` | `add_filter()` | 1 | `$w3tc_file` | [Cdn_Core.php:874](../Cdn_Core.php#L874) |
 | `w3tc_cached_mobile_groups` | `add_filter()` | 1 | `$cached_mobile_groups` | [CacheGroups_Plugin_Admin.php:125](../CacheGroups_Plugin_Admin.php#L125) |
 | `w3tc_cache_allowed_classes` | `add_filter()` | 2 | `$defaults, $context` | [Cache_Base.php:519](../Cache_Base.php#L519) |
