@@ -555,9 +555,11 @@ class BrowserCache_Environment {
 					$w3tc_config->get_string( 'browsercache.security.pkp.report.only' )
 				);
 				if ( null !== $extra && null !== $rep_only && '' !== $pin && '' !== $pinbak ) {
+					// The whole value is one quoted Apache string; the pins and report URI are escaped quotes inside it.
 					$rules_headers .= '    Header set ' . ( '1' === $rep_only ? 'Public-Key-Pins-Report-Only' : 'Public-Key-Pins' ) .
-						' "pin-sha256="$pin"; pin-sha256="$pinbak"; max-age=' . $lifetime . ( strpos( $extra, 'inc' ) ? '; includeSubDomains' : '' ) .
-						( ! empty( $w3tc_url ) ? '; report-uri="$w3tc_url"' : '' ) . "\"\n";
+						' "pin-sha256=\"' . $pin . '\"; pin-sha256=\"' . $pinbak . '\"; max-age=' . $lifetime .
+						( strpos( $extra, 'inc' ) ? '; includeSubDomains' : '' ) .
+						( ! empty( $w3tc_url ) ? '; report-uri=\"' . $w3tc_url . '\"' : '' ) . "\"\n";
 				}
 			}
 

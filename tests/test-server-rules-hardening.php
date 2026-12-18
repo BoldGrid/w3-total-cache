@@ -12,7 +12,8 @@
  *    `config.path` value so the nginx / LiteSpeed rules file cannot be
  *    written to an arbitrary location (e.g. a .php payload in the docroot,
  *    an extensionless /etc/cron.d target, or a server-wide .conf include),
- *    while still allowing .conf paths inside ABSPATH or the cache directory.
+ *    while still allowing .conf paths inside ABSPATH, the site root, the
+ *    cache directory or a W3TC_CONFIG_PATH_ALLOWED_DIRS directory.
  *
  * Run with: php tests/test-server-rules-hardening.php
  *
@@ -119,6 +120,52 @@ srh_assert(
  * ---------------------------------------------------------------------------
  */
 
+$srh_options = array(
+	'home'    => 'http://example.com',
+	'siteurl' => 'http://example.com',
+);
+
+if ( ! \function_exists( 'get_option' ) ) {
+	/**
+	 * Minimal get_option() stub backed by $srh_options.
+	 *
+	 * @param string $name Option name.
+	 *
+	 * @return mixed
+	 */
+	function get_option( $name ) {
+		global $srh_options;
+		return $srh_options[ $name ] ?? false;
+	}
+}
+
+if ( ! \function_exists( 'set_url_scheme' ) ) {
+	/**
+	 * Minimal set_url_scheme() stub.
+	 *
+	 * @param string $url    URL.
+	 * @param string $scheme Scheme, ignored.
+	 *
+	 * @return string
+	 */
+	function set_url_scheme( $url, $scheme = null ) {
+		return (string) $url;
+	}
+}
+
+if ( ! \function_exists( 'trailingslashit' ) ) {
+	/**
+	 * Minimal trailingslashit() stub.
+	 *
+	 * @param string $value Value.
+	 *
+	 * @return string
+	 */
+	function trailingslashit( $value ) {
+		return rtrim( $value, '/\\' ) . '/';
+	}
+}
+
 $srh_root = sys_get_temp_dir() . '/w3tc_srh_' . getmypid() . '_' . bin2hex( random_bytes( 4 ) );
 mkdir( $srh_root . '/site/wp-content/cache', 0700, true );
 define( 'ABSPATH', $srh_root . '/site/' );
@@ -145,6 +192,28 @@ srh_assert( '[15] rejects empty value (falls back to default)', false === $valid
 srh_assert( '[16] rejects non-string value', false === $valid_path( array( 'x' ) ) );
 srh_assert( '[16a] rejects external include path /etc/nginx/conf.d/w3tc.conf', false === $valid_path( '/etc/nginx/conf.d/w3tc.conf' ) );
 srh_assert( '[16b] rejects .conf outside the site tree', false === $valid_path( $srh_root . '/outside.conf' ) );
+
+// WordPress in its own subdirectory: the site root sits above ABSPATH.
+mkdir( $srh_root . '/project/web/wp/wp-admin', 0700, true );
+mkdir( $srh_root . '/project/nginx', 0700 );
+$srh_options['siteurl']     = 'http://example.com/wp';
+$srh_script_filename        = $_SERVER['SCRIPT_FILENAME'];
+$_SERVER['SCRIPT_FILENAME'] = $srh_root . '/project/web/wp/wp-admin/admin.php';
+
+srh_assert( '[16c] accepts .conf in the site root above the WordPress directory', true === $valid_path( $srh_root . '/project/web/nginx.conf' ) );
+srh_assert( '[16d] rejects .conf above the site root', false === $valid_path( $srh_root . '/project/nginx/w3tc.conf' ) );
+
+define( 'W3TC_CONFIG_PATH_ALLOWED_DIRS', array( $srh_root . '/project/nginx' ) );
+
+srh_assert( '[16e] accepts .conf in a W3TC_CONFIG_PATH_ALLOWED_DIRS directory', true === $valid_path( $srh_root . '/project/nginx/w3tc.conf' ) );
+srh_assert( '[16f] still rejects .conf outside every allowed directory', false === $valid_path( $srh_root . '/outside.conf' ) );
+
+$_SERVER['SCRIPT_FILENAME'] = $srh_script_filename;
+rmdir( $srh_root . '/project/nginx' );
+rmdir( $srh_root . '/project/web/wp/wp-admin' );
+rmdir( $srh_root . '/project/web/wp' );
+rmdir( $srh_root . '/project/web' );
+rmdir( $srh_root . '/project' );
 
 rmdir( W3TC_CACHE_DIR );
 rmdir( $srh_root . '/site/wp-content' );

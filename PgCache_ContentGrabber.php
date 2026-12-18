@@ -605,7 +605,9 @@ class PgCache_ContentGrabber {
 								array( 'compression' => $_compression )
 							)
 						);
-						$cache->hard_delete( $_page_key, $this->_page_group );
+						foreach ( $this->_page_key_spellings( $_page_key, $this->_page_group, false ) as $_spelling_key ) {
+							$cache->hard_delete( $_spelling_key, $this->_page_group );
+						}
 					}
 				}
 			}
@@ -2218,6 +2220,8 @@ class PgCache_ContentGrabber {
 		// remove fragments.
 		$w3tc_key = preg_replace( '~#.*$~', '', $w3tc_key );
 
+		$original_key = $w3tc_key;
+
 		// host/uri in different cases means the same page in wp.
 		$w3tc_key = strtolower( $w3tc_key );
 
@@ -2225,13 +2229,26 @@ class PgCache_ContentGrabber {
 			if ( $this->_enhanced_mode || $this->_nginx_memcached ) {
 				$extra = '';
 
+				// Disk: Enhanced is read by the web server, which looks the file up under the
+				// request path exactly as sent. Keep the case of the path's letters so the stored
+				// file is the one it looks for; the host is case-insensitive and stays lowercase.
+				// The hook must be registered before advanced-cache.php runs (for example in
+				// wp-config.php), or the read and write keys differ.
+				if (
+					$this->_enhanced_mode
+					&& is_string( $original_key )
+					&& w3tc_apply_filters( 'pagecache_preserve_path_case', true, $original_key )
+				) {
+					$w3tc_key = $this->_lowercase_host_keep_path_case( $original_key );
+				}
+
 				// Collapse repeated forward slashes only. Do not urldecode or
 				// promote backslashes to separators — those manufacture path
 				// components the web server never validated.
 				$w3tc_key = preg_replace( '~/+~', '/', $w3tc_key );
 
 				// replace index.php.
-				$w3tc_key = str_replace( '/index.php', '/', $w3tc_key );
+				$w3tc_key = str_ireplace( '/index.php', '/', $w3tc_key );
 
 				// remove querystring.
 				$w3tc_key = preg_replace( '~\?.*$~', '', $w3tc_key );
@@ -2261,6 +2278,92 @@ class PgCache_ContentGrabber {
 		}
 
 		return md5( $w3tc_key );
+	}
+
+	/**
+	 * Lowercases the host part of a "host/path" string and keeps the case of the path's letters.
+	 *
+	 * Percent-encoded octets (%E6) stay lowercase (%e6). WordPress writes permalinks with lowercase hex,
+	 * and the AlwaysCached worker and the cache primer request them with uppercase hex, so one lowercase
+	 * form keeps a single cached file per page for purging and refreshing.
+	 *
+	 * @since X.X.X
+	 *
+	 * @param string $url_part Host, optional port, and path.
+	 *
+	 * @return string
+	 */
+	private function _lowercase_host_keep_path_case( $url_part ) {
+		$slash = strpos( $url_part, '/' );
+
+		if ( false === $slash ) {
+			return strtolower( $url_part );
+		}
+
+		$path = preg_replace_callback(
+			'~%[0-9a-f]{2}~i',
+			static function ( $octet ) {
+				return strtolower( $octet[0] );
+			},
+			substr( $url_part, $slash )
+		);
+
+		return strtolower( substr( $url_part, 0, $slash ) ) . ( is_string( $path ) ? $path : strtolower( substr( $url_part, $slash ) ) );
+	}
+
+	/**
+	 * Returns the cache key spellings for Disk: Enhanced percent-encoded paths.
+	 *
+	 * Disk: Enhanced stores percent-encoded octets in lowercase hex (%e6), while
+	 * nginx looks up the raw request URI which browsers, AlwaysCached, and the
+	 * cache primer send with uppercase hex (%E6). Returning both all-lowercase
+	 * and all-uppercase hex spellings keeps nginx hits, purges, and refreshes
+	 * aligned without altering ASCII letter case or non-enhanced engines.
+	 *
+	 * @since X.X.X
+	 *
+	 * @param string $page_key      Primary page cache key.
+	 * @param string $group         Cache group.
+	 * @param bool   $require_nginx Whether to require nginx server detection.
+	 *
+	 * @return array List of one or two cache key spellings.
+	 */
+	public function _page_key_spellings( $page_key, $group = '', $require_nginx = true ) {
+		if (
+			! \is_string( $page_key )
+			|| '' === $page_key
+			|| ! $this->_enhanced_mode
+			|| $this->_nginx_memcached
+			|| ! empty( $group )
+		) {
+			return array( $page_key );
+		}
+
+		if ( $require_nginx && ! Util_Environment::is_nginx() ) {
+			return array( $page_key );
+		}
+
+		if ( 1 !== \preg_match( '~%[0-9a-f]{2}~', $page_key ) ) {
+			return array( $page_key );
+		}
+
+		if ( ! w3tc_apply_filters( 'pagecache_percent_case_both', true, $page_key ) ) {
+			return array( $page_key );
+		}
+
+		$upper = \preg_replace_callback(
+			'~%[0-9a-f]{2}~',
+			static function ( $octet ) {
+				return \strtoupper( $octet[0] );
+			},
+			$page_key
+		);
+
+		if ( ! \is_string( $upper ) || $upper === $page_key ) {
+			return array( $page_key );
+		}
+
+		return array( $page_key, $upper );
 	}
 
 	/**
@@ -3427,7 +3530,9 @@ class PgCache_ContentGrabber {
 							)
 						)
 					);
-					$cache->hard_delete( $_page_key, $this->_page_group );
+					foreach ( $this->_page_key_spellings( $_page_key, $this->_page_group, false ) as $_spelling_key ) {
+						$cache->hard_delete( $_spelling_key, $this->_page_group );
+					}
 				}
 
 				return $buffer;
@@ -3501,8 +3606,10 @@ class PgCache_ContentGrabber {
 			$_data = apply_filters( 'w3tc_pagecache_set', $_data, $this->_page_key, $this->_page_group );
 
 			if ( ! empty( $_data ) ) {
-				$cache->set( $this->_page_key, $_data, $this->_lifetime, $this->_page_group );
-				$something_was_set = true;
+				foreach ( $this->_page_key_spellings( $this->_page_key, $this->_page_group ) as $_spelling_key ) {
+					$cache->set( $_spelling_key, $_data, $this->_lifetime, $this->_page_group );
+					$something_was_set = true;
+				}
 			}
 		}
 

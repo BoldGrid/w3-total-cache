@@ -670,6 +670,61 @@ class Cache_File extends Cache_Base {
 	}
 
 	/**
+	 * Gets the page cache directories that hold the cached sitemaps of the current site.
+	 *
+	 * Cached pages are stored under the host followed by the request path, so a site with a home URL path
+	 * keeps its sitemaps in a subdirectory of the host directory. The host directory itself is still scanned.
+	 *
+	 * @since X.X.X
+	 *
+	 * @param string $cache_root             Page cache root directory.
+	 * @param string $request_host           Host of the current request.
+	 * @param string $home_url               Home URL of the current site.
+	 * @param bool   $subdirectory_multisite Whether this is a subdirectory multisite network.
+	 *
+	 * @return string[]
+	 */
+	protected static function get_sitemap_flush_dirs( $cache_root, $request_host, $home_url, $subdirectory_multisite ) {
+		$parsed = \wp_parse_url( $home_url );
+		$host   = $request_host;
+		$path   = '';
+
+		if ( is_array( $parsed ) ) {
+			if ( $subdirectory_multisite && ! empty( $parsed['host'] ) ) {
+				$host = strtolower( $parsed['host'] );
+			}
+
+			if ( isset( $parsed['path'] ) ) {
+				// Normalize like the page cache key: lowercase, repeated slashes collapsed, not decoded.
+				$path = trim( preg_replace( '~/+~', '/', strtolower( $parsed['path'] ) ), '/' );
+			}
+		}
+
+		// The page cache refuses keys with these, so no cached page lives there. Never scan outside the host directory.
+		$unsafe_path = false !== strpos( $path, '..' ) || false !== strpos( $path, '\\' ) || false !== strpos( $path, "\0" );
+
+		if ( $subdirectory_multisite && ( false !== strpos( $host, '..' ) || false !== strpos( $host, '\\' ) || false !== strpos( $host, '/' ) || false !== strpos( $host, "\0" ) ) ) {
+			return array();
+		}
+
+		$host_dir = $cache_root . DIRECTORY_SEPARATOR . $host;
+
+		if ( '' === $path ) {
+			return array( $host_dir );
+		}
+
+		if ( $unsafe_path ) {
+			return $subdirectory_multisite ? array() : array( $host_dir );
+		}
+
+		if ( $subdirectory_multisite ) {
+			return array( $host_dir . '/' . $path );
+		}
+
+		return array( $host_dir, $host_dir . '/' . $path );
+	}
+
+	/**
 	 * Flushes cache files matching a specific regex pattern.
 	 *
 	 * This method scans a directory and removes cache files that match the provided regular expression. Supports multisite setups.
@@ -681,33 +736,32 @@ class Cache_File extends Cache_Base {
 	 * @return void
 	 */
 	private function _flush_based_on_regex( $regex ) {
-		if ( Util_Environment::is_wpmu() && ! Util_Environment::is_wpmu_subdomain() ) {
-			$domain    = get_home_url();
-			$parsed    = parse_url( $domain );
-			$host      = $parsed['host'];
-			$path      = isset( $parsed['path'] ) ? '/' . trim( $parsed['path'], '/' ) : '';
-			$flush_dir = W3TC_CACHE_PAGE_ENHANCED_DIR . DIRECTORY_SEPARATOR . $host . $path;
-		} else {
-			$flush_dir = W3TC_CACHE_PAGE_ENHANCED_DIR . DIRECTORY_SEPARATOR . Util_Environment::host();
-		}
+		$flush_dirs = self::get_sitemap_flush_dirs(
+			W3TC_CACHE_PAGE_ENHANCED_DIR,
+			Util_Environment::host(),
+			\get_home_url(),
+			Util_Environment::is_wpmu() && ! Util_Environment::is_wpmu_subdomain()
+		);
 
-		$dir = @opendir( $flush_dir );
-		if ( $dir ) {
-			$w3tc_entry = @readdir( $dir );
-			while ( false !== $w3tc_entry ) {
-				if ( '.' === $w3tc_entry || '..' === $w3tc_entry ) {
-					$w3tc_entry = @readdir( $dir );
-					continue;
-				}
-
-				if ( preg_match( '~' . $regex . '~', basename( $w3tc_entry ) ) ) {
-					Util_File::rmdir( $flush_dir . DIRECTORY_SEPARATOR . $w3tc_entry );
-				}
-
+		foreach ( $flush_dirs as $flush_dir ) {
+			$dir = @opendir( $flush_dir );
+			if ( $dir ) {
 				$w3tc_entry = @readdir( $dir );
-			}
+				while ( false !== $w3tc_entry ) {
+					if ( '.' === $w3tc_entry || '..' === $w3tc_entry ) {
+						$w3tc_entry = @readdir( $dir );
+						continue;
+					}
 
-			@closedir( $dir );
+					if ( preg_match( '~' . $regex . '~', basename( $w3tc_entry ) ) ) {
+						Util_File::rmdir( $flush_dir . DIRECTORY_SEPARATOR . $w3tc_entry );
+					}
+
+					$w3tc_entry = @readdir( $dir );
+				}
+
+				@closedir( $dir );
+			}
 		}
 	}
 }

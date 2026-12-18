@@ -280,8 +280,20 @@ class Extension_AlwaysCached_Plugin {
 				continue;
 			}
 
+			$page_keys = \method_exists( $w3tc_data['parent'], '_page_key_spellings' )
+				? $w3tc_data['parent']->_page_key_spellings( $page_key, $w3tc_data['group'], false )
+				: array( $page_key );
+
+			$cache_exists = false;
+			foreach ( $page_keys as $spelling_key ) {
+				if ( $w3tc_data['cache']->exists( $spelling_key, $w3tc_data['group'] ) ) {
+					$cache_exists = true;
+					break;
+				}
+			}
+
 			// If cache key doesn't exist, skip to the next iteration.
-			if ( ! $w3tc_data['cache']->exists( $page_key, $w3tc_data['group'] ) ) {
+			if ( ! $cache_exists ) {
 				continue;
 			}
 

@@ -104,11 +104,14 @@ class Support_Page {
 			'form_hash'    => $form_hash,
 			'field_name'   => $field_name,
 			'field_value'  => $field_value,
+			/*
+			 * Single-encode here; pub/js/support.js applies encodeURIComponent()
+			 * when building Wufoo defaultValues so field221 arrives double-encoded
+			 * as Wufoo expects for its post-submit redirect.
+			 */
 			'postprocess'  => rawurlencode(
-				rawurlencode(
-					Util_Ui::admin_url(
-						Util_Nonce::admin_nonce_url( 'admin.php', 'w3tc_support_send_details' ) . '&page=w3tc_support&done=1'
-					)
+				Util_Ui::admin_url(
+					Util_Nonce::admin_nonce_url( 'admin.php', 'w3tc_support_send_details' ) . '&page=w3tc_support&done=1'
 				)
 			),
 			'form_script'  => self::FORM_SCRIPT,
