@@ -72,6 +72,45 @@ class Extension_ImageService_Cron {
 	}
 
 	/**
+	 * Generates metadata for a converted child attachment.
+	 *
+	 * WordPress adds the site-icon sizes (site_icon-270, and so on) only while the site
+	 * icon filter is active. When the parent image has those sizes, the converted file
+	 * gets them too, so the converted attachment still serves the icon sizes.
+	 *
+	 * @param int    $attachment_id Converted child attachment ID.
+	 * @param string $filepath      Path to the converted file.
+	 * @param int    $parent_id     Original attachment ID.
+	 *
+	 * @return array|false Attachment metadata.
+	 */
+	public static function generate_converted_metadata( $attachment_id, $filepath, $parent_id ) {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-site-icon.php';
+
+		$site_icon = null;
+		$parent    = wp_get_attachment_metadata( $parent_id );
+		if ( is_array( $parent ) && ! empty( $parent['sizes'] ) && is_array( $parent['sizes'] ) ) {
+			foreach ( array_keys( $parent['sizes'] ) as $size_name ) {
+				if ( 0 === strpos( (string) $size_name, 'site_icon-' ) ) {
+					$site_icon = new \WP_Site_Icon();
+					break;
+				}
+			}
+		}
+
+		if ( null === $site_icon ) {
+			return wp_generate_attachment_metadata( $attachment_id, $filepath );
+		}
+
+		add_filter( 'intermediate_image_sizes_advanced', array( $site_icon, 'additional_sizes' ) );
+		try {
+			return wp_generate_attachment_metadata( $attachment_id, $filepath );
+		} finally {
+			remove_filter( 'intermediate_image_sizes_advanced', array( $site_icon, 'additional_sizes' ) );
+		}
+	}
+
+	/**
 	 * Run the cron event.
 	 *
 	 * @since 2.2.0
@@ -381,7 +420,7 @@ class Extension_ImageService_Cron {
 						 * files; fall back to the original image dimensions and fill in the
 						 * "file" and "filesize" entries manually.
 						 */
-						$attach_data           = wp_generate_attachment_metadata( $attachment_id, $new_filepath );
+						$attach_data           = self::generate_converted_metadata( $attachment_id, $new_filepath, $post_id );
 						$attach_data['width']  = isset( $attach_data['width'] ) ? $attach_data['width'] : $original_size[0];
 						$attach_data['height'] = isset( $attach_data['height'] ) ? $attach_data['height'] : $original_size[1];
 						if ( empty( $attach_data['file'] ) ) {

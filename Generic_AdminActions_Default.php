@@ -465,6 +465,13 @@ class Generic_AdminActions_Default {
 		$this->read_request( $w3tc_config );
 
 		/**
+		 * Minify turned off (saved from any tab): page cache .htaccess files keep the old preload Link headers.
+		 */
+		if ( $this->_config->get_boolean( 'minify.enabled' ) && ! $w3tc_config->get_boolean( 'minify.enabled' ) ) {
+			$this->_delete_preload_htaccess_files( $w3tc_config );
+		}
+
+		/**
 		 * General tab
 		 */
 		if ( 'w3tc_general' === $this->_page ) {
@@ -531,10 +538,7 @@ class Generic_AdminActions_Default {
 		if ( 'w3tc_minify' === $this->_page ) {
 			if ( ( $this->_config->get_boolean( 'minify.js.http2push' ) && ! $w3tc_config->get_boolean( 'minify.js.http2push' ) ) ||
 			( $this->_config->get_boolean( 'minify.css.http2push' ) && ! $w3tc_config->get_boolean( 'minify.css.http2push' ) ) ) {
-				if ( 'file_generic' === $w3tc_config->get_string( 'pgcache.engine' ) ) {
-					$cache_dir = Util_Environment::cache_blog_dir( 'page_enhanced' );
-					$this->_delete_all_htaccess_files( $cache_dir );
-				}
+				$this->_delete_preload_htaccess_files( $w3tc_config );
 			}
 
 			if ( ! $this->_config->get_boolean( 'minify.auto' ) ) {
@@ -744,7 +748,25 @@ class Generic_AdminActions_Default {
 	}
 
 	/**
-	 * Deletes all .htaccess files in the specified directory and its subdirectories.
+	 * Removes the page cache preload .htaccess files when Disk: Enhanced is the page cache engine.
+	 *
+	 * @param \W3TC\Config $w3tc_config Config with the saved values.
+	 *
+	 * @return void
+	 */
+	private function _delete_preload_htaccess_files( $w3tc_config ) {
+		if ( 'file_generic' === $w3tc_config->get_string( 'pgcache.engine' ) ) {
+			$cache_dir = Util_Environment::cache_blog_dir( 'page_enhanced' );
+			$this->_delete_all_htaccess_files( $cache_dir );
+		}
+	}
+
+	/**
+	 * Deletes the per-page .htaccess files in the specified directory and its subdirectories.
+	 *
+	 * Disk: Enhanced writes a .htaccess with HTTP/2 preload Link headers next to each cached page.
+	 * Those files are removed. The page cache rules file (holds the W3TC page cache marker) is kept.
+	 * Symlinks are not followed, so the walk stays inside the cache directory.
 	 *
 	 * @param string $dir Directory path where .htaccess files will be deleted.
 	 *
@@ -770,15 +792,43 @@ class Generic_AdminActions_Default {
 				continue;
 			}
 
-			if ( is_dir( $w3tc_file ) ) {
-				$this->_delete_all_htaccess_files( $w3tc_file );
+			// readdir() returns bare names: join with $dir so is_dir() and unlink() use the real path.
+			$w3tc_path = $dir . '/' . $w3tc_file;
+
+			if ( is_link( $w3tc_path ) ) {
 				continue;
-			} elseif ( '.htaccess' === $w3tc_file ) {
-				@unlink( $dir . '/' . $w3tc_file );
+			}
+
+			if ( is_dir( $w3tc_path ) ) {
+				$this->_delete_all_htaccess_files( $w3tc_path );
+				continue;
+			}
+
+			if ( '.htaccess' === $w3tc_file && ! $this->is_pgcache_rules_htaccess( $w3tc_path ) ) {
+				@unlink( $w3tc_path );
 			}
 		}
 
 		closedir( $handle );
+	}
+
+	/**
+	 * Checks whether a .htaccess file holds the page cache rules block.
+	 *
+	 * @since X.X.X
+	 *
+	 * @param string $path Path to the .htaccess file.
+	 *
+	 * @return bool
+	 */
+	private function is_pgcache_rules_htaccess( $path ) {
+		if ( ! \defined( 'W3TC_MARKER_BEGIN_PGCACHE_CACHE' ) ) {
+			return false;
+		}
+
+		$contents = @\file_get_contents( $path );
+
+		return \is_string( $contents ) && false !== \strpos( $contents, W3TC_MARKER_BEGIN_PGCACHE_CACHE );
 	}
 
 	/**
