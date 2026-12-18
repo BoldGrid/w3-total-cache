@@ -904,7 +904,8 @@ var extsrc=null;
 	public function get_minify_manual_url( $theme, $template, $location, $type ) {
 		$minify_filename = $this->get_minify_manual_filename( $theme, $template, $location, $type );
 		if ( ! $minify_filename ) {
-			return Minify_Core::minified_url( $minify_filename );
+			// No generated id means there is no file to point at; an empty URL is skipped by callers.
+			return '';
 		}
 
 		$minify = Dispatcher::component( 'Minify_MinifiedFileRequestHandler' );
@@ -928,7 +929,10 @@ var extsrc=null;
 			foreach ( $w3tc_js_templates as $w3tc_js_template => $w3tc_js_locations ) {
 				foreach ( (array) $w3tc_js_locations as $w3tc_js_location => $w3tc_js_config ) {
 					if ( ! empty( $w3tc_js_config['files'] ) ) {
-						$files[] = $this->get_minify_manual_url( $w3tc_js_theme, $w3tc_js_template, $w3tc_js_location, 'js' );
+						$url = $this->get_minify_manual_url( $w3tc_js_theme, $w3tc_js_template, $w3tc_js_location, 'js' );
+						if ( '' !== $url ) {
+							$files[] = $url;
+						}
 					}
 				}
 			}
@@ -938,7 +942,10 @@ var extsrc=null;
 			foreach ( $w3tc_css_templates as $w3tc_css_template => $w3tc_css_locations ) {
 				foreach ( (array) $w3tc_css_locations as $w3tc_css_location => $w3tc_css_config ) {
 					if ( ! empty( $w3tc_css_config['files'] ) ) {
-						$files[] = $this->get_minify_manual_url( $w3tc_css_theme, $w3tc_css_template, $w3tc_css_location, 'css' );
+						$url = $this->get_minify_manual_url( $w3tc_css_theme, $w3tc_css_template, $w3tc_css_location, 'css' );
+						if ( '' !== $url ) {
+							$files[] = $url;
+						}
 					}
 				}
 			}

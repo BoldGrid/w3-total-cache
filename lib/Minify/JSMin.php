@@ -147,9 +147,10 @@ class JSMin {
                     $command = self::ACTION_DELETE_A;
                 }
             } elseif (! $this->isAlphaNum($this->a)) {
+                // A '/' here may end a regex literal, so keep the newline after it (ENG3-5142).
                 if ($this->isWhiteSpace($this->b)
                     || ($this->isLineTerminator($this->b)
-                        && (false === strpos('}])+-"\'`', $this->a)))) {
+                        && (false === strpos('}])+-"\'`/', $this->a)))) {
                     $command = self::ACTION_DELETE_A_B;
                 }
             }
