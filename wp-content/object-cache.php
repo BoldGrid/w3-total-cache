@@ -27,6 +27,9 @@ if ( ! @is_dir( W3TC_DIR ) || ! file_exists( W3TC_DIR . '/w3-total-cache-api.php
 		);
 	}
 } else {
+	// Load the API here: advanced-cache.php, which usually loads it, does not run under WP-CLI.
+	require_once W3TC_DIR . '/w3-total-cache-api.php';
+
 	/**
 	 * Check if this dropin should be used.
 	 *
@@ -72,8 +75,6 @@ if ( ! @is_dir( W3TC_DIR ) || ! file_exists( W3TC_DIR . '/w3-total-cache-api.php
 		 */
 		return;
 	} else {
-		require_once W3TC_DIR . '/w3-total-cache-api.php';
-
 		/**
 		 * Init cache
 		 *

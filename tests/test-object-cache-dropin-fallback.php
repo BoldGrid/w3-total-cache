@@ -220,7 +220,7 @@ namespace {
 				'notice'     => true,
 			),
 			'dispatcher-not-loaded'        => array(
-				'label'      => 'Fallback: plugin directory present, Dispatcher not loaded',
+				'label'      => 'Fallback: Dispatcher not loaded before the drop-in, objectcache disabled',
 				'expect'     => 'core',
 				'dispatcher' => false,
 			),
@@ -240,6 +240,16 @@ namespace {
 					'objectcache.enabled'    => true,
 					'objectcache.engine'     => 'file',
 					'objectcache.wpcli_disk' => false,
+				),
+			),
+			'wpcli-no-advanced-cache'      => array(
+				'label'      => 'W3TC: WP-CLI, Dispatcher not loaded before the drop-in, objectcache enabled, engine redis',
+				'expect'     => 'w3tc',
+				'dispatcher' => false,
+				'wp_cli'     => true,
+				'config'     => array(
+					'objectcache.enabled' => true,
+					'objectcache.engine'  => 'redis',
 				),
 			),
 			'objectcache-enabled'          => array(
@@ -351,7 +361,7 @@ namespace {
 
 		if ( $ok && $plugin_dir ) {
 			$ok = \mkdir( $base . '/plugins/w3-total-cache', 0700, true )
-				&& false !== \file_put_contents( $base . '/plugins/w3-total-cache/w3-total-cache-api.php', "<?php\n" );
+				&& false !== \file_put_contents( $base . '/plugins/w3-total-cache/w3-total-cache-api.php', "<?php\n\\W3TC\\ocdf_declare_stubs();\n" );
 		}
 
 		if ( ! $ok ) {
@@ -404,7 +414,7 @@ namespace {
 		$GLOBALS['ocdf_config']                = $case['config'];
 
 		if ( $case['dispatcher'] ) {
-			\W3TC\ocdf_declare_stubs();
+			require_once WP_CONTENT_DIR . '/plugins/w3-total-cache/w3-total-cache-api.php';
 		}
 
 		\ob_start();
