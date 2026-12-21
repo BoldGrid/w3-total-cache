@@ -83,6 +83,10 @@ class Cache_File_Cleaner_Generic extends Cache_File_Cleaner {
 		$dir = false;
 		if ( is_dir( $path ) ) {
 			$dir = @opendir( $path );
+			if ( false === $dir ) {
+				// An unreadable directory left in place is a failed removal, not an empty one (ENG3-5129).
+				$this->record_if_present( $path );
+			}
 		}
 
 		if ( $dir ) {
@@ -131,6 +135,7 @@ class Cache_File_Cleaner_Generic extends Cache_File_Cleaner {
 			if ( ! $this->is_old_file_valid( $full_path ) ) {
 				++$this->processed_count;
 				@unlink( $full_path );
+				$this->record_if_present( $full_path );
 			}
 		} elseif ( ! $this->is_valid( $full_path ) ) {
 			$old_entry_path = $full_path . '_old';
@@ -144,6 +149,25 @@ class Cache_File_Cleaner_Generic extends Cache_File_Cleaner {
 					}
 				}
 			}
+			$this->record_if_present( $full_path );
+		}
+	}
+
+	/**
+	 * Counts the entry as failed when it still exists after the removal attempts (ENG3-5129).
+	 *
+	 * An entry that is already gone is not a failure.
+	 *
+	 * @since 2.11.2
+	 *
+	 * @param string $full_path Full path.
+	 *
+	 * @return void
+	 */
+	protected function record_if_present( $full_path ) {
+		clearstatcache( true, $full_path );
+		if ( file_exists( $full_path ) ) {
+			++$this->failed_count;
 		}
 	}
 

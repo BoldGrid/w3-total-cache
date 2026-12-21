@@ -84,6 +84,28 @@ class W3TotalCache_Command extends \WP_CLI_Command {
 	}
 
 	/**
+	 * Runs the page-cache flush that was just queued, instead of waiting for shutdown (ENG3-5129).
+	 *
+	 * Shutdown runs after the success line is printed, so a failed Disk: Enhanced removal would otherwise be
+	 * reported as success. Running it here follows the same order as the admin flush action.
+	 *
+	 * @since 2.11.2
+	 *
+	 * @return bool False when a cache file could not be removed.
+	 */
+	private static function run_pagecache_flush_now() {
+		$w3tc_config = Dispatcher::config();
+		if ( ! $w3tc_config->get_boolean( 'pgcache.enabled' ) ) {
+			return true;
+		}
+
+		$pgcacheflush = Dispatcher::component( 'PgCache_Flush' );
+		$pgcacheflush->flush_post_cleanup();
+
+		return ! $pgcacheflush->flush_failed();
+	}
+
+	/**
 	 * Clear something from the cache.
 	 *
 	 * ## OPTIONS
@@ -125,8 +147,13 @@ class W3TotalCache_Command extends \WP_CLI_Command {
 				case 'all':
 					try {
 						\w3tc_flush_all();
+						$flushed = self::run_pagecache_flush_now();
 					} catch ( \Exception $e ) {
 						\WP_CLI::error( \__( 'Flushing all failed.', 'w3-total-cache' ) );
+					}
+
+					if ( empty( $flushed ) ) {
+						\WP_CLI::error( \__( 'Flushing all failed: a cache file could not be removed.', 'w3-total-cache' ) );
 					}
 
 					\WP_CLI::success( \__( 'Everything flushed successfully.', 'w3-total-cache' ) );
@@ -134,8 +161,13 @@ class W3TotalCache_Command extends \WP_CLI_Command {
 				case 'posts':
 					try {
 						\w3tc_flush_posts();
+						$flushed = self::run_pagecache_flush_now();
 					} catch ( \Exception $e ) {
 						\WP_CLI::error( \__( 'Flushing posts/pages failed.', 'w3-total-cache' ) );
+					}
+
+					if ( empty( $flushed ) ) {
+						\WP_CLI::error( \__( 'Flushing posts/pages failed: a cache file could not be removed.', 'w3-total-cache' ) );
 					}
 
 					\WP_CLI::success( \__( 'Posts/pages flushed successfully.', 'w3-total-cache' ) );
@@ -176,8 +208,13 @@ class W3TotalCache_Command extends \WP_CLI_Command {
 						if ( \is_numeric( $vars['post_id'] ) ) {
 							try {
 								\w3tc_flush_post( $vars['post_id'], true );
+								$flushed = self::run_pagecache_flush_now();
 							} catch ( \Exception $e ) {
 								\WP_CLI::error( \__( 'Flushing the page from cache failed.', 'w3-total-cache' ) );
+							}
+
+							if ( empty( $flushed ) ) {
+								\WP_CLI::error( \__( 'Flushing the page from cache failed: a cache file could not be removed.', 'w3-total-cache' ) );
 							}
 							\WP_CLI::success( \__( 'The page is flushed from cache successfully.', 'w3-total-cache' ) );
 						} else {
@@ -186,8 +223,13 @@ class W3TotalCache_Command extends \WP_CLI_Command {
 					} elseif ( isset( $vars['permalink'] ) ) {
 						try {
 							\w3tc_flush_url( $vars['permalink'] );
+							$flushed = self::run_pagecache_flush_now();
 						} catch ( \Exception $e ) {
 							\WP_CLI::error( \__( 'Flushing the page from cache failed.', 'w3-total-cache' ) );
+						}
+
+						if ( empty( $flushed ) ) {
+							\WP_CLI::error( \__( 'Flushing the page from cache failed: a cache file could not be removed.', 'w3-total-cache' ) );
 						}
 
 						\WP_CLI::success( \__( 'The page is flushed from cache successfully.', 'w3-total-cache' ) );
@@ -198,8 +240,13 @@ class W3TotalCache_Command extends \WP_CLI_Command {
 
 						try {
 							\w3tc_flush_posts();
+							$flushed = self::run_pagecache_flush_now();
 						} catch ( \Exception $e ) {
 							\WP_CLI::error( \__( 'Flushing the page cache failed.', 'w3-total-cache' ) );
+						}
+
+						if ( empty( $flushed ) ) {
+							\WP_CLI::error( \__( 'Flushing the page cache failed: a cache file could not be removed.', 'w3-total-cache' ) );
 						}
 
 						\WP_CLI::success( \__( 'The page cache is flushed successfully.', 'w3-total-cache' ) );

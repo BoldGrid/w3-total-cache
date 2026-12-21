@@ -42,6 +42,13 @@ class PgCache_Flush extends PgCache_ContentGrabber {
 	private $flush_all_operation_requested = false;
 
 	/**
+	 * Set when a cache engine reports that an entry could not be removed (ENG3-5129).
+	 *
+	 * @var bool
+	 */
+	private $flush_failed = false;
+
+	/**
 	 * Debug purge flag
 	 *
 	 * @var bool
@@ -75,6 +82,32 @@ class PgCache_Flush extends PgCache_ContentGrabber {
 		$this->flush_all_operation_requested = true;
 
 		return true;
+	}
+
+	/**
+	 * Whether the last queued flush left a cache entry behind (ENG3-5129).
+	 *
+	 * @since 2.11.2
+	 *
+	 * @return bool
+	 */
+	public function flush_failed() {
+		return $this->flush_failed;
+	}
+
+	/**
+	 * Remembers a failed cache flush. Only an explicit false counts, so engines that return nothing still pass.
+	 *
+	 * @since 2.11.2
+	 *
+	 * @param mixed $result Return value of the cache flush.
+	 *
+	 * @return void
+	 */
+	private function record_cache_flush( $result ) {
+		if ( false === $result ) {
+			$this->flush_failed = true;
+		}
 	}
 
 	/**
@@ -389,6 +422,8 @@ class PgCache_Flush extends PgCache_ContentGrabber {
 	 * @return int Number of items flushed.
 	 */
 	public function flush_post_cleanup() {
+		$this->flush_failed = false;
+
 		if ( $this->flush_all_operation_requested ) {
 			if ( $this->_config->get_boolean( 'pgcache.debug' ) ) {
 				self::log( 'flush all' );
@@ -403,7 +438,7 @@ class PgCache_Flush extends PgCache_ContentGrabber {
 
 			foreach ( $groups_to_flush as $w3tc_group ) {
 				$cache = $this->_get_cache( $w3tc_group );
-				$cache->flush( $w3tc_group );
+				$this->record_cache_flush( $cache->flush( $w3tc_group ) );
 			}
 
 			$w3tc_count                          = 999;
@@ -419,7 +454,7 @@ class PgCache_Flush extends PgCache_ContentGrabber {
 					}
 
 					$cache = $this->_get_cache( $w3tc_group );
-					$cache->flush( $w3tc_group );
+					$this->record_cache_flush( $cache->flush( $w3tc_group ) );
 				}
 			}
 
@@ -462,7 +497,7 @@ class PgCache_Flush extends PgCache_ContentGrabber {
 				// Purge sitemaps if a sitemap option has a regex.
 				if ( $this->_config->get_string( 'pgcache.purge.sitemap_regex' ) ) {
 					$cache = $this->_get_cache( 'sitemaps' );
-					$cache->flush( 'sitemaps' );
+					$this->record_cache_flush( $cache->flush( 'sitemaps' ) );
 					++$w3tc_count;
 				}
 
