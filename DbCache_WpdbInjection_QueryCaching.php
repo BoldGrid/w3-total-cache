@@ -471,6 +471,7 @@ class DbCache_WpdbInjection_QueryCaching extends DbCache_WpdbInjection {
 						'retry_interval'          => $this->_config->get_integer( 'dbcache.redis.retry_interval' ),
 						'read_timeout'            => $this->_config->get_integer( 'dbcache.redis.read_timeout' ),
 						'dbid'                    => $this->_config->get_integer( 'dbcache.redis.dbid' ),
+						'username'                => $this->_config->get_string( 'dbcache.redis.username' ),
 						'password'                => $this->_config->get_string( 'dbcache.redis.password' ),
 					);
 					break;

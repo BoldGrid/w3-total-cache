@@ -95,6 +95,22 @@ if ( version_compare( phpversion( 'redis' ), '3.1.3', '>=' ) ) {
 		<p class="description"><?php esc_html_e( 'Database ID to use', 'w3-total-cache' ); ?></p>
 	</td>
 </tr>
+<?php
+// PHP Redis 5.3.0+ supports a username.
+if ( version_compare( phpversion( 'redis' ), '5.3.0', '>=' ) ) {
+	?>
+	<tr>
+		<th><label for="redis_username"><?php echo wp_kses( Util_ConfigLabel::get( 'redis.username' ), array( 'acronym' => array( 'title' => array() ) ) ); ?></label></th>
+		<td>
+			<input id="redis_username" type="text" name="<?php echo esc_attr( $w3tc_module ); ?>__redis__username"
+				<?php Util_Ui::sealing_disabled( $w3tc_module ); ?>
+				value="<?php echo esc_attr( $this->_config->get_string( $w3tc_module . '.redis.username' ) ); ?>" />
+			<p class="description"><?php esc_html_e( 'Specify redis username (Redis 6 or later). Leave empty to use only the password.', 'w3-total-cache' ); ?></p>
+		</td>
+	</tr>
+	<?php
+}
+?>
 <tr>
 	<th><label for="redis_password"><?php echo wp_kses( Util_ConfigLabel::get( 'redis.password' ), array( 'acronym' => array( 'title' => array() ) ) ); ?></label></th>
 	<td>

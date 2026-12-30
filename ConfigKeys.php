@@ -120,6 +120,10 @@ $w3tc_keys = array(
 		'type'    => 'boolean',
 		'default' => true,
 	),
+	'dbcache.redis.username'                               => array(
+		'type'    => 'string',
+		'default' => '',
+	),
 	'dbcache.redis.password'                               => array(
 		'type'    => 'string',
 		'default' => '',
@@ -354,6 +358,10 @@ $w3tc_keys = array(
 		'type'    => 'boolean',
 		'default' => true,
 	),
+	'objectcache.redis.username'                           => array(
+		'type'    => 'string',
+		'default' => '',
+	),
 	'objectcache.redis.password'                           => array(
 		'type'    => 'string',
 		'default' => '',
@@ -506,6 +514,10 @@ $w3tc_keys = array(
 	'pgcache.redis.verify_tls_certificates'                => array(
 		'type'    => 'boolean',
 		'default' => true,
+	),
+	'pgcache.redis.username'                               => array(
+		'type'    => 'string',
+		'default' => '',
 	),
 	'pgcache.redis.password'                               => array(
 		'type'    => 'string',
@@ -927,6 +939,10 @@ $w3tc_keys = array(
 	'minify.redis.verify_tls_certificates'                 => array(
 		'type'    => 'boolean',
 		'default' => true,
+	),
+	'minify.redis.username'                                => array(
+		'type'    => 'string',
+		'default' => '',
 	),
 	'minify.redis.password'                                => array(
 		'type'    => 'string',

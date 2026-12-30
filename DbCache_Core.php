@@ -46,6 +46,7 @@ class DbCache_Core {
 					'retry_interval'          => $w3tc_c->get_integer( 'dbcache.redis.retry_interval' ),
 					'read_timeout'            => $w3tc_c->get_integer( 'dbcache.redis.read_timeout' ),
 					'dbid'                    => $w3tc_c->get_integer( 'dbcache.redis.dbid' ),
+					'username'                => $w3tc_c->get_string( 'dbcache.redis.username' ),
 					'password'                => $w3tc_c->get_string( 'dbcache.redis.password' ),
 				);
 				break;

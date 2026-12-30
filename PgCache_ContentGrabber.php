@@ -1133,6 +1133,7 @@ class PgCache_ContentGrabber {
 					'retry_interval'          => $this->_config->get_integer( 'pgcache.redis.retry_interval' ),
 					'read_timeout'            => $this->_config->get_integer( 'pgcache.redis.read_timeout' ),
 					'dbid'                    => $this->_config->get_integer( 'pgcache.redis.dbid' ),
+					'username'                => $this->_config->get_string( 'pgcache.redis.username' ),
 					'password'                => $this->_config->get_string( 'pgcache.redis.password' ),
 				);
 				break;
@@ -1191,6 +1192,7 @@ class PgCache_ContentGrabber {
 						'retry_interval'          => $this->_config->get_integer( 'pgcache.redis.retry_interval' ),
 						'read_timeout'            => $this->_config->get_integer( 'pgcache.redis.read_timeout' ),
 						'dbid'                    => $this->_config->get_integer( 'pgcache.redis.dbid' ),
+						'username'                => $this->_config->get_string( 'pgcache.redis.username' ),
 						'password'                => $this->_config->get_string( 'pgcache.redis.password' ),
 					);
 					break;

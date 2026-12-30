@@ -1124,6 +1124,198 @@ class W3tc_Redis_Fallback_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A username is sent with the password. Without one only the password is sent.
+	 *
+	 * @dataProvider login_provider
+	 *
+	 * @param array $settings Engine settings.
+	 * @param array $expected Recorded auth() arguments.
+	 */
+	public function test_login_arguments( $settings, $expected ) {
+		$this->use_temp_bypass();
+		$client                      = new W3tc_Redis_Client_Stub( false );
+		Cache_Redis::$client_factory = function () use ( $client ) {
+			return $client;
+		};
+
+		$cache = new Cache_Redis(
+			$settings + array(
+				'blog_id'    => 1,
+				'servers'    => array( '127.0.0.1:6406' ),
+				'persistent' => false,
+				'dbid'       => 0,
+			)
+		);
+
+		$this->assertTrue( $cache->set( 'k', array( 'content' => 'v' ), 30 ) );
+		$this->assertSame( $expected, $client->auth_calls );
+	}
+
+	/**
+	 * @return array
+	 */
+	public function login_provider() {
+		return array(
+			'username and password' => array(
+				array(
+					'username' => 'w3tc',
+					'password' => 'pass',
+				),
+				array( array( 'w3tc', 'pass' ) ),
+			),
+			'username only'         => array(
+				array(
+					'username' => 'w3tc',
+					'password' => '',
+				),
+				array( array( 'w3tc', '' ) ),
+			),
+			'empty username'        => array(
+				array(
+					'username' => '',
+					'password' => 'pass',
+				),
+				array( 'pass' ),
+			),
+			'no username key'       => array(
+				array( 'password' => 'pass' ),
+				array( 'pass' ),
+			),
+			'no login'              => array(
+				array(
+					'username' => '',
+					'password' => '',
+				),
+				array(),
+			),
+		);
+	}
+
+	/**
+	 * Persistent connections are not shared between usernames.
+	 */
+	public function test_persistent_id_depends_on_username() {
+		$ids = array();
+
+		foreach ( array( '', 'a', 'b' ) as $username ) {
+			$cache  = new Cache_Redis(
+				array(
+					'blog_id'     => 1,
+					'instance_id' => 7,
+					'servers'     => array( '127.0.0.1:6379' ),
+					'persistent'  => true,
+					'username'    => $username,
+					'password'    => 'pass',
+					'dbid'        => 0,
+				)
+			);
+			$method = new ReflectionMethod( Cache_Redis::class, 'build_connect_args' );
+			$method->setAccessible( true );
+			$ids[] = $method->invoke( $cache, '127.0.0.1:6379' )[3];
+		}
+
+		$this->assertSame( '7_0', $ids[0] );
+		$this->assertCount( 3, array_unique( $ids ) );
+	}
+
+	/**
+	 * The save probe and the Test button write keys with this site's prefix.
+	 */
+	public function test_probe_keys_use_site_prefix() {
+		$this->use_temp_bypass();
+		$client                      = new W3tc_Redis_Client_Stub( false );
+		Cache_Redis::$client_factory = function () use ( $client ) {
+			return $client;
+		};
+
+		Cache_Redis::probe_servers( array( '127.0.0.1:6411' ), '', 0 );
+		( new \W3TC\Generic_AdminActions_Test() )->redis_servers_pass_test( array( '127.0.0.1:6412' ), '', 0, true );
+
+		$prefix = 'w3tc_' . \W3TC\Util_Environment::instance_id() . '_' . \W3TC\Util_Environment::host() . '_';
+		$this->assertNotEmpty( $client->set_keys );
+
+		foreach ( $client->set_keys as $key ) {
+			$this->assertStringStartsWith( $prefix, $key );
+		}
+	}
+
+	/**
+	 * A refused username is a failed connect.
+	 */
+	public function test_refused_username_is_a_failed_connect() {
+		$this->use_temp_bypass();
+		Cache_Redis::$client_factory = function () {
+			$client              = new W3tc_Redis_Client_Stub( false );
+			$client->auth_result = false;
+
+			return $client;
+		};
+
+		$this->assertFalse( Cache_Redis::probe_servers( array( '127.0.0.1:6407' ), 'pass', 0, true, 0, 0, 'w3tc' ) );
+	}
+
+	/**
+	 * A username change is probed on save with the new username, and a failed probe restores the old one.
+	 */
+	public function test_username_change_is_probed() {
+		$this->use_temp_bypass();
+		$client                      = new W3tc_Redis_Client_Stub( false );
+		Cache_Redis::$client_factory = function () use ( $client ) {
+			return $client;
+		};
+
+		$base = array(
+			'objectcache.engine'         => 'redis',
+			'objectcache.redis.servers'  => array( '127.0.0.1:6408' ),
+			'objectcache.redis.password' => 'pass',
+			'dbcache.engine'             => 'file',
+			'pgcache.engine'             => 'file',
+			'minify.engine'              => 'file',
+		);
+		$old  = new W3tc_Redis_Config_Stub( $base + array( 'objectcache.redis.username' => 'old' ) );
+		$new  = new W3tc_Redis_Config_Stub( $base + array( 'objectcache.redis.username' => 'new' ) );
+
+		$this->assertSame( array(), Cache_Redis::enforce_verified_servers( $new, $old ) );
+		$this->assertSame( array( array( 'new', 'pass' ) ), $client->auth_calls );
+		$this->assertSame( 'new', $new->get_string( 'objectcache.redis.username' ) );
+
+		$client->auth_result = false;
+
+		$this->assertSame( array( 'objectcache' ), Cache_Redis::enforce_verified_servers( $new, $old ) );
+		$this->assertSame( 'old', $new->get_string( 'objectcache.redis.username' ) );
+	}
+
+	/**
+	 * The Test button and usage statistics log in with the username.
+	 */
+	public function test_test_button_and_stats_use_username() {
+		$this->use_temp_bypass();
+		$client                      = new W3tc_Redis_Client_Stub( false );
+		Cache_Redis::$client_factory = function () use ( $client ) {
+			return $client;
+		};
+
+		$test_button = new \W3TC\Generic_AdminActions_Test();
+		$test_button->redis_servers_pass_test( array( '127.0.0.1:6409' ), 'pass', 0, true, 0, 0, 'w3tc' );
+		$this->assertSame( array( array( 'w3tc', 'pass' ) ), $client->auth_calls );
+
+		$client->auth_calls = array();
+		$sources            = new \W3TC\UsageStatistics_Sources_Redis(
+			array(
+				array(
+					'servers'  => array( '127.0.0.1:6410' ),
+					'username' => 'w3tc',
+					'password' => 'pass',
+					'dbid'     => 0,
+					'name'     => 'Object Cache',
+				),
+			)
+		);
+		$sources->get_snapshot();
+		$this->assertSame( array( array( 'w3tc', 'pass' ) ), $client->auth_calls );
+	}
+
+	/**
 	 * A failed usage statistics connect does not skip the live cache.
 	 */
 	public function test_failed_stats_connect_leaves_no_bypass() {
@@ -1357,11 +1549,34 @@ class W3tc_Redis_Client_Stub {
 	}
 
 	/**
-	 * @param string $password Password.
+	 * Keys written.
+	 *
+	 * @var array
+	 */
+	public $set_keys = array();
+
+	/**
+	 * Arguments of each auth() call.
+	 *
+	 * @var array
+	 */
+	public $auth_calls = array();
+
+	/**
+	 * Value auth() returns.
+	 *
+	 * @var bool
+	 */
+	public $auth_result = true;
+
+	/**
+	 * @param string|array $credentials Password, or username and password.
 	 * @return bool
 	 */
-	public function auth( $password ) {
-		return true;
+	public function auth( $credentials ) {
+		$this->auth_calls[] = $credentials;
+
+		return $this->auth_result;
 	}
 
 	/**
@@ -1389,6 +1604,8 @@ class W3tc_Redis_Client_Stub {
 			throw new Exception( 'redis dropped' );
 		}
 
+		$this->set_keys[] = $key;
+
 		return true;
 	}
 
@@ -1400,6 +1617,13 @@ class W3tc_Redis_Client_Stub {
 	 */
 	public function setex( $key, $ttl, $value ) {
 		return $this->set( $key, $value );
+	}
+
+	/**
+	 * @return array
+	 */
+	public function info() {
+		return array();
 	}
 
 	/**

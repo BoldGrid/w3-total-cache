@@ -93,6 +93,18 @@ Util_Ui::config_item(
 	)
 );
 
+if ( version_compare( phpversion( 'redis' ), '5.3.0', '>=' ) ) {
+	// PHP Redis 5.3.0 supports a username.
+	Util_Ui::config_item(
+		array(
+			'key'         => array( $w3tc_module, 'redis.username' ),
+			'label'       => Util_ConfigLabel::get( 'redis.username' ),
+			'control'     => 'textbox',
+			'description' => __( 'Specify redis username (Redis 6 or later). Leave empty to use only the password.', 'w3-total-cache' ),
+		)
+	);
+}
+
 Util_Ui::config_item(
 	array(
 		'key'         => array( $w3tc_module, 'redis.password' ),

@@ -132,6 +132,7 @@ class Generic_AdminActions_Test {
 		$servers                 = Util_Request::get_array( 'servers' );
 		$verify_tls_certificates = Util_Request::get_boolean( 'verify_tls_certificates', true );
 		$dbid                    = Util_Request::get_integer( 'dbid', 0 );
+		$username                = Util_Request::get_string( 'username', '' );
 
 		// Read password directly from $_POST (see w3tc_test_memcached for rationale).
 		$password = isset( $_POST['password'] ) // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified upstream by the admin-action dispatcher.
@@ -153,7 +154,8 @@ class Generic_AdminActions_Test {
 			$dbid,
 			$verify_tls_certificates,
 			$this->redis_timeout_setting( 'timeout' ),
-			$this->redis_timeout_setting( 'read_timeout' )
+			$this->redis_timeout_setting( 'read_timeout' ),
+			$username
 		);
 
 		$this->respond_test_result( $success );
@@ -172,9 +174,10 @@ class Generic_AdminActions_Test {
 	 * @param bool   $verify_tls_certificates Whether to verify TLS certificates.
 	 * @param int    $timeout                 Connect timeout; 0 uses one second.
 	 * @param int    $read_timeout            Read timeout; 0 uses one second.
+	 * @param string $username                Username; empty logs in with the password only.
 	 * @return bool
 	 */
-	public function redis_servers_pass_test( $servers, $password, $dbid, $verify_tls_certificates, $timeout = 0, $read_timeout = 0 ) {
+	public function redis_servers_pass_test( $servers, $password, $dbid, $verify_tls_certificates, $timeout = 0, $read_timeout = 0, $username = '' ) {
 		if ( empty( $servers ) ) {
 			$success = false;
 		} else {
@@ -186,9 +189,12 @@ class Generic_AdminActions_Test {
 				@$cache = Cache::instance( // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 					'redis',
 					array(
+						'instance_id'             => Util_Environment::instance_id(),
+						'host'                    => Util_Environment::host(),
 						'servers'                 => $server,
 						'verify_tls_certificates' => $verify_tls_certificates,
 						'persistent'              => false,
+						'username'                => $username,
 						'password'                => $password,
 						'dbid'                    => $dbid,
 						'timeout'                 => $timeout,
