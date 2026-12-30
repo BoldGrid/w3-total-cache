@@ -1281,6 +1281,7 @@ class ObjectCache_WpObjectCache_Regular {
 					'retry_interval'          => $this->_config->get_integer( 'objectcache.redis.retry_interval' ),
 					'read_timeout'            => $this->_config->get_integer( 'objectcache.redis.read_timeout' ),
 					'dbid'                    => $this->_config->get_integer( 'objectcache.redis.dbid' ),
+					'username'                => $this->_config->get_string( 'objectcache.redis.username' ),
 					'password'                => $this->_config->get_string( 'objectcache.redis.password' ),
 				);
 				break;
@@ -1335,6 +1336,7 @@ class ObjectCache_WpObjectCache_Regular {
 						'retry_interval'          => $this->_config->get_integer( 'objectcache.redis.retry_interval' ),
 						'read_timeout'            => $this->_config->get_integer( 'objectcache.redis.read_timeout' ),
 						'dbid'                    => $this->_config->get_integer( 'objectcache.redis.dbid' ),
+						'username'                => $this->_config->get_string( 'objectcache.redis.username' ),
 						'password'                => $this->_config->get_string( 'objectcache.redis.password' ),
 					);
 					break;

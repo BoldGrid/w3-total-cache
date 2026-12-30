@@ -35,6 +35,15 @@ class Cache_Redis extends Cache_Base {
 	private $_persistent;
 
 	/**
+	 * Username.
+	 *
+	 * @since X.X.X
+	 *
+	 * @var string
+	 */
+	private $_username;
+
+	/**
 	 * Password.
 	 *
 	 * @var string
@@ -148,6 +157,7 @@ class Cache_Redis extends Cache_Base {
 		$this->_persistent              = ( isset( $w3tc_config['persistent'] ) && $w3tc_config['persistent'] );
 		$this->_servers                 = (array) $w3tc_config['servers'];
 		$this->_verify_tls_certificates = self::verify_tls_certificates_enabled( $w3tc_config );
+		$this->_username                = (string) ( $w3tc_config['username'] ?? '' );
 		$this->_password                = $w3tc_config['password'];
 		$this->_dbid                    = $w3tc_config['dbid'];
 		$this->_timeout                 = self::fail_fast_seconds( $w3tc_config['timeout'] ?? 0 );
@@ -830,8 +840,14 @@ class Cache_Redis extends Cache_Base {
 			$connect_args[]    = $port;
 		}
 
+		// A persistent connection keeps its login, so each username needs its own.
+		$persistent_id = $this->_instance_id . '_' . $this->_dbid;
+		if ( '' !== $this->_username ) {
+			$persistent_id .= '_' . md5( $this->_username );
+		}
+
 		$connect_args[] = self::fail_fast_seconds( $this->_timeout );
-		$connect_args[] = $this->_persistent ? $this->_instance_id . '_' . $this->_dbid : null;
+		$connect_args[] = $this->_persistent ? $persistent_id : null;
 		$connect_args[] = $this->_retry_interval;
 
 		$phpredis_version = phpversion( 'redis' );
@@ -911,7 +927,7 @@ class Cache_Redis extends Cache_Base {
 						$accessor->connect( ...$connect_args );
 					}
 
-					$ready = ( empty( $this->_password ) || false !== $accessor->auth( $this->_password ) )
+					$ready = $this->authenticate( $accessor )
 						&& false !== $accessor->select( $this->_dbid );
 
 					// Queued invalidations apply before this connection serves any read.
@@ -941,6 +957,25 @@ class Cache_Redis extends Cache_Base {
 		}
 
 		return false === $this->_accessors[ $w3tc_index ] ? null : $this->_accessors[ $w3tc_index ];
+	}
+
+	/**
+	 * Log in with the configured username and password.
+	 *
+	 * Without a username only the password is sent, which logs in as the
+	 * Redis default user and also works before Redis 6.
+	 *
+	 * @since X.X.X
+	 *
+	 * @param object $accessor Redis client.
+	 * @return bool
+	 */
+	private function authenticate( $accessor ) {
+		if ( '' !== $this->_username ) {
+			return false !== $accessor->auth( array( $this->_username, (string) $this->_password ) );
+		}
+
+		return empty( $this->_password ) || false !== $accessor->auth( $this->_password );
 	}
 
 	/**
@@ -1001,7 +1036,8 @@ class Cache_Redis extends Cache_Base {
 					$new_settings[ $module . '.redis.dbid' ],
 					$new_settings[ $module . '.redis.verify_tls_certificates' ],
 					$new_settings[ $module . '.redis.timeout' ],
-					$new_settings[ $module . '.redis.read_timeout' ]
+					$new_settings[ $module . '.redis.read_timeout' ],
+					$new_settings[ $module . '.redis.username' ]
 				);
 			} else {
 				$ok = (bool) \call_user_func( $probe, $new_servers, $module );
@@ -1039,6 +1075,7 @@ class Cache_Redis extends Cache_Base {
 
 		return array(
 			$prefix . 'servers'                 => $config->get_array( $prefix . 'servers' ),
+			$prefix . 'username'                => (string) $config->get_string( $prefix . 'username' ),
 			$prefix . 'password'                => (string) $config->get_string( $prefix . 'password' ),
 			$prefix . 'dbid'                    => $config->get_integer( $prefix . 'dbid' ),
 			$prefix . 'verify_tls_certificates' => $config->get_boolean( $prefix . 'verify_tls_certificates', true ),
@@ -1064,9 +1101,10 @@ class Cache_Redis extends Cache_Base {
 	 * @param bool   $verify_tls_certificates Whether to verify TLS certificates.
 	 * @param mixed  $timeout                 Connect timeout; 0 uses one second.
 	 * @param mixed  $read_timeout            Read timeout; 0 uses one second.
+	 * @param string $username                Username; empty logs in with the password only.
 	 * @return bool
 	 */
-	public static function probe_servers( $servers, $password, $dbid, $verify_tls_certificates = true, $timeout = 0, $read_timeout = 0 ) {
+	public static function probe_servers( $servers, $password, $dbid, $verify_tls_certificates = true, $timeout = 0, $read_timeout = 0, $username = '' ) {
 		if ( ! \is_callable( self::$client_factory ) && ! \class_exists( 'Redis' ) ) {
 			return false;
 		}
@@ -1084,8 +1122,11 @@ class Cache_Redis extends Cache_Base {
 				$cache = new self(
 					array(
 						'blog_id'                 => 0,
+						'instance_id'             => Util_Environment::instance_id(),
+						'host'                    => Util_Environment::host(),
 						'servers'                 => array( $server ),
 						'persistent'              => false,
+						'username'                => (string) $username,
 						'password'                => (string) $password,
 						'dbid'                    => $dbid,
 						'timeout'                 => self::fail_fast_seconds( $timeout ),

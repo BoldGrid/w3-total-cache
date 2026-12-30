@@ -554,6 +554,7 @@ class Extension_FragmentCache_WpObjectCache {
 						'retry_interval'          => $this->_config->get_integer( array( 'fragmentcache', 'redis.retry_interval' ) ),
 						'read_timeout'            => $this->_config->get_integer( array( 'fragmentcache', 'redis.read_timeout' ) ),
 						'dbid'                    => $this->_config->get_integer( array( 'fragmentcache', 'redis.dbid' ) ),
+						'username'                => $this->_config->get_string( array( 'fragmentcache', 'redis.username' ) ),
 						'password'                => $this->_config->get_string( array( 'fragmentcache', 'redis.password' ) ),
 					);
 					break;

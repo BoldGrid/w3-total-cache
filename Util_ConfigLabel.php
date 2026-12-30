@@ -33,6 +33,7 @@ class Util_ConfigLabel {
 				'redis.retry_interval'          => __( 'Connection retry interval', 'w3-total-cache' ),
 				'redis.read_timeout'            => __( 'Connection read timeout', 'w3-total-cache' ),
 				'redis.dbid'                    => __( 'Redis Database ID:', 'w3-total-cache' ),
+				'redis.username'                => __( 'Redis username:', 'w3-total-cache' ),
 				'redis.password'                => __( 'Redis password:', 'w3-total-cache' ),
 			);
 		}

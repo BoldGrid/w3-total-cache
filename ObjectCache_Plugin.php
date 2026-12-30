@@ -230,7 +230,7 @@ class ObjectCache_Plugin {
 			$sources['redis_servers']['objectcache'] = array(
 				'servers'                 => $w3tc_c->get_array( 'objectcache.redis.servers' ),
 				'verify_tls_certificates' => $w3tc_c->get_boolean( 'objectcache.redis.verify_tls_certificates' ),
-				'username'                => $w3tc_c->get_boolean( 'objectcache.redis.username' ),
+				'username'                => $w3tc_c->get_string( 'objectcache.redis.username' ),
 				'dbid'                    => $w3tc_c->get_integer( 'objectcache.redis.dbid' ),
 				'password'                => $w3tc_c->get_string( 'objectcache.redis.password' ),
 				'name'                    => __( 'Object Cache', 'w3-total-cache' ),

@@ -1405,7 +1405,12 @@ jQuery(function () {
           dbid: jQuery("#redis_dbid").val(),
           timeout: jQuery("#redis_timeout").val(),
           read_timeout: jQuery("#redis_read_timeout").val(),
-          password: jQuery("#redis_password").val(),
+          username: jQuery(
+            "#redis_username, [id$=__redis__username]",
+          ).val(),
+          password: jQuery(
+            "#redis_password, [id$=__redis__password]",
+          ).val(),
           // Masked field submits empty once stored; send the owning module so the server can fall back to the saved value.
           module: (jQuery("#redis_password").attr("name") || "").split("__")[0],
           _wpnonce: jQuery(this).metadata().nonce,

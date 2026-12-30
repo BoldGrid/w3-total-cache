@@ -1235,6 +1235,7 @@ class Minify_MinifiedFileRequestHandler {
 						'retry_interval'          => $this->_config->get_integer( 'minify.redis.retry_interval' ),
 						'read_timeout'            => $this->_config->get_integer( 'minify.redis.read_timeout' ),
 						'dbid'                    => $this->_config->get_integer( 'minify.redis.dbid' ),
+						'username'                => $this->_config->get_string( 'minify.redis.username' ),
 						'password'                => $this->_config->get_string( 'minify.redis.password' ),
 					);
 

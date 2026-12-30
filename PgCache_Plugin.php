@@ -399,6 +399,7 @@ class PgCache_Plugin {
 				'servers'                 => $w3tc_c->get_array( 'pgcache.redis.servers' ),
 				'verify_tls_certificates' => $w3tc_c->get_boolean( 'pgcache.redis.verify_tls_certificates' ),
 				'dbid'                    => $w3tc_c->get_integer( 'pgcache.redis.dbid' ),
+				'username'                => $w3tc_c->get_string( 'pgcache.redis.username' ),
 				'password'                => $w3tc_c->get_string( 'pgcache.redis.password' ),
 				'name'                    => __( 'Page Cache', 'w3-total-cache' ),
 			);

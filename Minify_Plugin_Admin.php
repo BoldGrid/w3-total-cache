@@ -284,7 +284,7 @@ class Minify_Plugin_Admin {
 		} elseif ( 'redis' === $w3tc_c->get_string( 'minify.engine' ) ) {
 			$summary['redis_servers']['minify'] = array(
 				'servers'  => $w3tc_c->get_array( 'minify.redis.servers' ),
-				'username' => $w3tc_c->get_boolean( 'minify.redis.username' ),
+				'username' => $w3tc_c->get_string( 'minify.redis.username' ),
 				'dbid'     => $w3tc_c->get_integer( 'minify.redis.dbid' ),
 				'password' => $w3tc_c->get_string( 'minify.redis.password' ),
 				'name'     => __( 'Minification', 'w3-total-cache' ),

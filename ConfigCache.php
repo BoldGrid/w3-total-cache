@@ -110,6 +110,9 @@ class ConfigCache {
 					'dbid'                    =>
 						( defined( 'W3TC_CONFIG_CACHE_REDIS_DBID' ) ?
 							W3TC_CONFIG_CACHE_REDIS_DBID : 0 ),
+					'username'                =>
+						( defined( 'W3TC_CONFIG_CACHE_REDIS_USERNAME' ) ?
+							W3TC_CONFIG_CACHE_REDIS_USERNAME : '' ),
 					'password'                =>
 						( defined( 'W3TC_CONFIG_CACHE_REDIS_PASSWORD' ) ?
 							W3TC_CONFIG_CACHE_REDIS_PASSWORD : '' ),

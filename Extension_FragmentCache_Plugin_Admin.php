@@ -227,7 +227,7 @@ class Extension_FragmentCache_Plugin_Admin {
 		} elseif ( 'redis' === $w3tc_c->get_string( array( 'fragmentcache', 'engine' ) ) ) {
 			$summary['redis_servers']['fragmentcache'] = array(
 				'servers'  => $w3tc_c->get_array( array( 'fragmentcache', 'redis.servers' ) ),
-				'username' => $w3tc_c->get_boolean( array( 'fragmentcache', 'redis.username' ) ),
+				'username' => $w3tc_c->get_string( array( 'fragmentcache', 'redis.username' ) ),
 				'dbid'     => $w3tc_c->get_integer( array( 'fragmentcache', 'redis.dbid' ) ),
 				'password' => $w3tc_c->get_string( array( 'fragmentcache', 'redis.password' ) ),
 				'name'     => __( 'Fragment Cache', 'w3-total-cache' ),

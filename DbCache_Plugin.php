@@ -339,7 +339,7 @@ class DbCache_Plugin {
 			$sources['redis_servers']['dbcache'] = array(
 				'servers'                 => $w3tc_c->get_array( 'dbcache.redis.servers' ),
 				'verify_tls_certificates' => $w3tc_c->get_boolean( 'dbcache.redis.verify_tls_certificates' ),
-				'username'                => $w3tc_c->get_boolean( 'dbcache.redis.username' ),
+				'username'                => $w3tc_c->get_string( 'dbcache.redis.username' ),
 				'dbid'                    => $w3tc_c->get_integer( 'dbcache.redis.dbid' ),
 				'password'                => $w3tc_c->get_string( 'dbcache.redis.password' ),
 				'name'                    => __( 'Database Cache', 'w3-total-cache' ),

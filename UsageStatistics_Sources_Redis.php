@@ -24,10 +24,10 @@ class UsageStatistics_Sources_Redis {
 	 * Constructor for initializing Redis server configurations.
 	 *
 	 * This method processes the given server descriptors and sets up a mapping of server configurations,
-	 * where each server is identified by its host and port, along with associated module names, password,
+	 * where each server is identified by its host and port, along with associated module names, username, password,
 	 * and database ID. This allows for organized management of Redis server connections.
 	 *
-	 * @param array $server_descriptors An array of server descriptor arrays, each containing 'servers', 'password', 'dbid', and 'name'.
+	 * @param array $server_descriptors An array of server descriptor arrays, each containing 'servers', 'password', 'dbid', and 'name', and optionally 'username'.
 	 *
 	 * @return void
 	 */
@@ -38,6 +38,7 @@ class UsageStatistics_Sources_Redis {
 			foreach ( $w3tc_i['servers'] as $host_port ) {
 				if ( ! isset( $this->servers[ $host_port ] ) ) {
 					$this->servers[ $host_port ] = array(
+						'username'     => $w3tc_i['username'] ?? '',
 						'password'     => $w3tc_i['password'],
 						'dbid'         => $w3tc_i['dbid'],
 						'module_names' => array( $w3tc_i['name'] ),
@@ -140,6 +141,7 @@ class UsageStatistics_Sources_Redis {
 			'redis',
 			array(
 				'servers'        => array( $host_port ),
+				'username'       => $w3tc_i['username'],
 				'password'       => $w3tc_i['password'],
 				'dbid'           => $w3tc_i['dbid'],
 				'timeout'        => 0,
