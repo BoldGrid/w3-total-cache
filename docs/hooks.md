@@ -47,8 +47,8 @@ add_filter(
 | `w3tc_extension_after_row` | `add_action()` | 1 | `$w3tc_extension` | [inc/options/extensions/list.php:244](../inc/options/extensions/list.php#L244) |
 | `w3tc_extension_after_row-{extension}` | `add_action()` | 0 | `None` | [inc/options/extensions/list.php:245](../inc/options/extensions/list.php#L245) |
 | `w3tc_extension_before_row-{extension}` | `add_action()` | 0 | `None` | [inc/options/extensions/list.php:102](../inc/options/extensions/list.php#L102) |
-| `w3tc_extension_load` | `add_action()` | 0 | `None` | [Root_Loader.php:215](../Root_Loader.php#L215) |
-| `w3tc_extension_load_admin` | `add_action()` | 0 | `None` | [Root_Loader.php:217](../Root_Loader.php#L217) |
+| `w3tc_extension_load` | `add_action()` | 0 | `None` | [Root_Loader.php:216](../Root_Loader.php#L216) |
+| `w3tc_extension_load_admin` | `add_action()` | 0 | `None` | [Root_Loader.php:218](../Root_Loader.php#L218) |
 | `w3tc_extension_page_{extension}` | `add_action()` | 0 | `None` | [inc/options/extensions/settings.php:23](../inc/options/extensions/settings.php#L23) |
 | `w3tc_extension_requirements-{extension}` | `add_action()` | 0 | `None` | [inc/options/extensions/list.php:199](../inc/options/extensions/list.php#L199) |
 | `w3tc_flush_after_browsercache` | `add_action()` | 0 | `None` | [CacheFlush_Locally.php:185](../CacheFlush_Locally.php#L185) |
@@ -88,7 +88,7 @@ add_filter(
 | `w3tc_usage_statistics_of_request` | `add_action()` | 1 | `$this->storage` | [UsageStatistics_Core.php:101](../UsageStatistics_Core.php#L101) |
 | `w3tc_userexperience_page` | `add_action()` | 0 | `None` | [UserExperience_Page_View.php:30](../UserExperience_Page_View.php#L30) |
 | `w3tc_widget_setup` | `add_action()` | 0 | `None` | [Util_Widget.php:49](../Util_Widget.php#L49) |
-| `wp_loaded` | `w3tc_add_action()` | 0 | `None` | [Root_Loader.php:214](../Root_Loader.php#L214) |
+| `wp_loaded` | `w3tc_add_action()` | 0 | `None` | [Root_Loader.php:215](../Root_Loader.php#L215) |
 
 ## Filters
 

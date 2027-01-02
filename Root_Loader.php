@@ -211,10 +211,18 @@ class Root_Loader {
 			}
 		}
 
-		w3tc_do_action( 'wp_loaded' );
-		do_action( 'w3tc_extension_load' );
-		if ( is_admin() ) {
-			do_action( 'w3tc_extension_load_admin' );
+		$dispatch_extensions = static function () {
+			w3tc_do_action( 'wp_loaded' );
+			do_action( 'w3tc_extension_load' );
+			if ( is_admin() ) {
+				do_action( 'w3tc_extension_load_admin' );
+			}
+		};
+
+		if ( did_action( 'init' ) ) {
+			$dispatch_extensions();
+		} else {
+			add_action( 'init', $dispatch_extensions, 0 );
 		}
 
 		// Hide Image Service converted images.
