@@ -30,6 +30,14 @@ class ObjectCache_Plugin {
 	private static $flushed = false;
 
 	/**
+	 * Tracks options that were in `alloptions` before an update started so autoload transitions
+	 * still invalidate `alloptions` when persistent cache writes are bypassed.
+	 *
+	 * @var array
+	 */
+	private $autoloaded_options_before_update = array();
+
+	/**
 	 * Constructs the ObjectCache_Plugin class and initializes configuration.
 	 *
 	 * @return void
@@ -48,7 +56,8 @@ class ObjectCache_Plugin {
 	 * @return void
 	 */
 	public function run() {
-		add_action( 'updated_option', array( $this, 'delete_option_cache' ), 10, 0 );
+		add_action( 'update_option', array( $this, 'capture_autoloaded_option_before_update' ), 10, 1 );
+		add_action( 'updated_option', array( $this, 'delete_option_cache' ), 10, 1 );
 
 		add_filter( 'cron_schedules', array( $this, 'cron_schedules' ) );
 		add_action( 'w3tc_objectcache_purge_wpcron', array( $this, 'w3tc_objectcache_purge_wpcron' ) );
@@ -68,14 +77,113 @@ class ObjectCache_Plugin {
 	}
 
 	/**
-	 * Deletes the cache for all options.
+	 * Records whether an option is in `alloptions` before WordPress updates it.
+	 *
+	 * @param string $option Name of the option about to be updated.
+	 *
+	 * @return void
+	 */
+	public function capture_autoloaded_option_before_update( $option ) {
+		if ( ! $this->is_persistent_write_bypassed() ) {
+			return;
+		}
+
+		$option = (string) $option;
+		if ( '' === $option ) {
+			return;
+		}
+
+		$alloptions = wp_load_alloptions();
+		if ( is_array( $alloptions ) && array_key_exists( $option, $alloptions ) ) {
+			$this->autoloaded_options_before_update[ $option ] = true;
+		}
+	}
+
+	/**
+	 * Invalidates the persistent option cache when the current request skips persistent writes.
+	 *
+	 * When persistent writes are active, WordPress Core has already persisted the updated
+	 * option or `alloptions` map via `wp_cache_set()` before `updated_option` fires.
+	 * When persistent writes are bypassed (for example in wp-admin with
+	 * `objectcache.enabled_for_wp_admin` disabled), only the affected cache key is deleted:
+	 * `alloptions` for autoloaded options (and autoload transitions), or the individual
+	 * option key for non-autoloaded options.
 	 *
 	 * @since 2.7.6
 	 *
-	 * @return bool True on successful removal, false on failure.
+	 * @param string $option Optional. Name of the updated option. When omitted, deletes
+	 *                       `alloptions` for backward compatibility with direct callers.
+	 *
+	 * @return bool True on successful removal, false if no deletion was needed or removal failed.
 	 */
-	public function delete_option_cache() {
-		return wp_cache_delete( 'alloptions', 'options' );
+	public function delete_option_cache( $option = '' ) {
+		$option = (string) $option;
+
+		// Preserve backward compatibility for direct zero-argument callers.
+		if ( '' === $option ) {
+			return wp_cache_delete( 'alloptions', 'options' );
+		}
+
+		$was_autoloaded = isset( $this->autoloaded_options_before_update[ $option ] );
+		unset( $this->autoloaded_options_before_update[ $option ] );
+
+		if ( ! $this->is_persistent_write_bypassed() ) {
+			return false;
+		}
+
+		$alloptions    = wp_load_alloptions();
+		$is_autoloaded = is_array( $alloptions ) && array_key_exists( $option, $alloptions );
+
+		if ( $was_autoloaded || $is_autoloaded ) {
+			$deleted = wp_cache_delete( 'alloptions', 'options' );
+
+			// Clear the single-option entry as well when autoload status changes.
+			if ( $was_autoloaded !== $is_autoloaded ) {
+				wp_cache_delete( $option, 'options' );
+			}
+
+			return $deleted;
+		}
+
+		return wp_cache_delete( $option, 'options' );
+	}
+
+	/**
+	 * Checks whether persistent object-cache writes for the `options` group are bypassed
+	 * in the current request context.
+	 *
+	 * Mirrors the skip conditions in `ObjectCache_WpObjectCache_Regular::_check_can_cache_runtime()`
+	 * and `ObjectCache_WpObjectCache_Regular::is_wpcli_disk()`.
+	 *
+	 * @return bool True when `wp_cache_set()` does not persist `options` to the backend.
+	 */
+	protected function is_persistent_write_bypassed() {
+		if ( ! $this->_config->getf_boolean( 'objectcache.enabled' ) ) {
+			return false;
+		}
+
+		if ( defined( 'DONOTCACHEOBJECT' ) && DONOTCACHEOBJECT ) {
+			return false;
+		}
+
+		if (
+			defined( 'WP_CLI' )
+			&& \WP_CLI
+			&& 'file' === $this->_config->get_string( 'objectcache.engine' )
+			&& ! $this->_config->get_boolean( 'objectcache.wpcli_disk' )
+		) {
+			return true;
+		}
+
+		if (
+			! $this->_config->get_boolean( 'objectcache.enabled_for_wp_admin' )
+			&& defined( 'WP_ADMIN' )
+			&& ( ! defined( 'DOING_AJAX' ) || ! DOING_AJAX )
+		) {
+			return true;
+		}
+
+		return false;
 	}
 
 	/**
